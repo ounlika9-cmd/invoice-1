@@ -93,7 +93,22 @@ export const ImageProductScannerModal: React.FC<ImageProductScannerModalProps> =
       setUnit(scanRes.unit || business.quickUnits[0] || '')
     } catch (err) {
       console.error('Image scan failed:', err)
-      setErrorMsg('មិនអាចស្កេនរូបភាពបានទេ សូមសាកល្បងរូបភាពដែលច្បាស់ជាងនេះ។')
+      const detail = err instanceof Error ? err.message : ''
+      setErrorMsg(
+        `មិនអាចស្កេនអក្សរដោយស្វ័យប្រវត្តិបានទេ${detail ? ` (${detail})` : ''} — អ្នកនៅតែអាចវាយឈ្មោះ និងកូដខាងក្រោមដើម្បីរក្សាទុកភ្លាមបាន!`
+      )
+      // Still let user fill/save the uploaded product image immediately instead of blocking them
+      setResult({
+        method: 'ocr',
+        code: '',
+        name: '',
+        rawText: '',
+      })
+      setCode(formatDocNumber(business.productCodePrefix, business.nextProductCodeNumber, 3))
+      setName('')
+      setUnitPrice(0)
+      setCurrency(business.defaultCurrency)
+      setUnit(business.quickUnits[0] || '')
     } finally {
       setScanning(false)
     }

@@ -1,5 +1,5 @@
-const CACHE_NAME = 'invoice-kh-v4'
-const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.png', '/logo-192.png', '/icon.svg']
+const CACHE_NAME = 'invoice-kh-v5'
+const APP_SHELL = ['/', '/index.html', '/manifest.webmanifest', '/logo.png', '/logo-192.png', '/icon.svg', '/tesseract/worker.min.js']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -21,7 +21,9 @@ interface InvoiceKhQrPayload {
   u?: string // unit
 }
 
-export function encodeProductQrPayload(product: Pick<Product, 'code' | 'name' | 'unitPrice' | 'currency' | 'unit'>): string {
+export function encodeProductQrPayload(
+  product: Pick<Product, 'code' | 'name' | 'unitPrice' | 'currency' | 'unit'>
+): string {
   const payload: InvoiceKhQrPayload = {
     ik: 1,
     c: product.code,
@@ -89,6 +91,49 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   })
 }
 
+/** Resize & normalize huge phone photos (e.g. 12MP iPhone HEIC/JPEG) onto a crisp canvas */
+async function prepareScanCanvas(
+  imageDataUrl: string,
+  maxDim = 1280
+): Promise<HTMLCanvasElement> {
+  const img = await loadImageElement(imageDataUrl)
+  let width = img.naturalWidth || img.width
+  let height = img.naturalHeight || img.height
+
+  if (width > maxDim || height > maxDim) {
+    if (width >= height) {
+      height = Math.round((height * maxDim) / width)
+      width = maxDim
+    } else {
+      width = Math.round((width * maxDim) / height)
+      height = maxDim
+    }
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, width)
+  canvas.height = Math.max(1, height)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('Canvas not supported')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  return canvas
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('Failed to encode scan image'))
+      },
+      'image/png',
+      0.95
+    )
+  })
+}
+
 function tryJsQrOnRegion(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -103,31 +148,12 @@ function tryJsQrOnRegion(
 }
 
 /** Fast local QR + native 1D/2D Barcode detection on an uploaded image */
-export async function detectCodeFromImage(
-  imageDataUrl: string
+export async function detectCodeFromCanvas(
+  canvas: HTMLCanvasElement
 ): Promise<{ method: 'qr' | 'barcode'; raw: string } | null> {
-  const img = await loadImageElement(imageDataUrl)
-
-  // Prepare canvas scaled reasonably for fast accurate QR decode
-  const maxDim = 1200
-  let width = img.naturalWidth || img.width
-  let height = img.naturalHeight || img.height
-  if (width > maxDim || height > maxDim) {
-    if (width >= height) {
-      height = Math.round((height * maxDim) / width)
-      width = maxDim
-    } else {
-      width = Math.round((width * maxDim) / height)
-      height = maxDim
-    }
-  }
-
-  const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
   const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
-  ctx.drawImage(img, 0, 0, width, height)
+  const { width, height } = canvas
 
   // 1) Try native BarcodeDetector if browser supports it (reads 1D barcodes + QR)
   const BarcodeDetectorCtor = (
@@ -156,7 +182,7 @@ export async function detectCodeFromImage(
     }
   }
 
-  // 2) Try jsQR on full image, then bottom half & bottom-right quadrant (for labeled product photos)
+  // 2) Try jsQR on full image, then bottom half & bottom corners (for labeled product photos)
   const full = tryJsQrOnRegion(ctx, 0, 0, width, height)
   if (full) return { method: 'qr', raw: full }
 
@@ -184,7 +210,7 @@ export async function detectCodeFromImage(
   return null
 }
 
-/** Smart parser for extracting Item Code, Product Name & Price from Khmer/English OCR text */
+/** Smart parser for extracting Item Code (including "K 014", "P-001"), Product Name & Price */
 export function parseOcrProductText(rawText: string): {
   code: string
   name: string
@@ -203,38 +229,12 @@ export function parseOcrProductText(rawText: string): {
 
   const fullText = lines.join('\n')
 
-  // 1) Extract explicit labeled Item Code (កូដ / លេខកូដ / Code / SKU / ID)
-  const explicitCodeMatch = fullText.match(
-    /(?:លេខកូដ|កូដអីវ៉ាន់|កូដ|code|sku|item\s*no|id)\s*[:#\-–]?\s*([A-Za-z0-9][A-Za-z0-9\-_/.]{1,20})/i
-  )
-  if (explicitCodeMatch?.[1]) {
-    code = explicitCodeMatch[1].trim().toUpperCase()
-  }
-
-  // 2) Fallback: standalone SKU-like pattern (e.g. P-001, SP-102, AB123, 885123456)
-  if (!code) {
-    const hyphenSku = fullText.match(/\b([A-Za-z]{1,5}[-_]\d{1,8})\b/)
-    if (hyphenSku?.[1]) {
-      code = hyphenSku[1].toUpperCase()
-    } else {
-      const alphaNumSku = fullText.match(/\b([A-Za-z]{1,4}\d{2,8})\b/)
-      if (alphaNumSku?.[1]) {
-        code = alphaNumSku[1].toUpperCase()
-      } else {
-        const barcodeNum = fullText.match(/\b(\d{6,14})\b/)
-        if (barcodeNum?.[1]) {
-          code = barcodeNum[1]
-        }
-      }
-    }
-  }
-
-  // 3) Extract Price (USD or KHR)
+  // 1) Extract Price first (USD or KHR) so price numbers aren't mistaken for SKU codes
   const usdMatch =
     fullText.match(/\$\s*(\d+(?:,\d{3})*(?:\.\d{1,2})?)/) ||
     fullText.match(/(\d+(?:,\d{3})*(?:\.\d{1,2})?)\s*(?:\$|USD)/i)
   const khrMatch =
-    fullText.match(/(\d+(?:[.,]\d{3})+|\d{3,8})\s*(?:៛|KHR|រៀល|r\b)/i) ||
+    fullText.match(/(\d+(?:[.,]\d{3})+|\d{3,8})\s*(?:៛|KHR|រៀល)/i) ||
     fullText.match(/៛\s*(\d+(?:[.,]\d{3})+|\d{3,8})/)
 
   if (khrMatch?.[1]) {
@@ -251,6 +251,38 @@ export function parseOcrProductText(rawText: string): {
     }
   }
 
+  // Text with price snippets stripped before detecting item code
+  const textWithoutPrices = fullText
+    .replace(/\$\s*\d+(?:,\d{3})*(?:\.\d{1,2})?/g, ' ')
+    .replace(/\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:\$|USD)/gi, ' ')
+    .replace(/\d+(?:[.,]\d{3})*\s*(?:៛|KHR|រៀល)/gi, ' ')
+
+  // 2) Extract explicit labeled Item Code (កូដ / លេខកូដ / Code / SKU / ID)
+  const explicitCodeMatch = textWithoutPrices.match(
+    /(?:លេខកូដ|កូដអីវ៉ាន់|កូដ|code|sku|item\s*no|id)\s*[:#\-–]?\s*([A-Za-z0-9][A-Za-z0-9\s\-_/.]{1,18})/i
+  )
+  if (explicitCodeMatch?.[1]) {
+    code = explicitCodeMatch[1].trim().replace(/\s+/g, ' ').toUpperCase()
+  }
+
+  // 3) Fallback: SKU patterns with hyphen, space, or joined (e.g. "P-001", "K 014", "SP102", "885123456")
+  if (!code) {
+    const hyphenSku = textWithoutPrices.match(/\b([A-Za-z]{1,5}[-_]\d{1,8})\b/)
+    if (hyphenSku?.[1]) {
+      code = hyphenSku[1].toUpperCase()
+    } else {
+      const spacedOrJoinedSku = textWithoutPrices.match(/\b([A-Za-z]{1,4}\s?\d{2,8})\b/)
+      if (spacedOrJoinedSku?.[1]) {
+        code = spacedOrJoinedSku[1].replace(/\s+/g, ' ').trim().toUpperCase()
+      } else {
+        const barcodeNum = textWithoutPrices.match(/\b(\d{5,14})\b/)
+        if (barcodeNum?.[1]) {
+          code = barcodeNum[1]
+        }
+      }
+    }
+  }
+
   // 4) Extract Product Name
   const explicitNameMatch = fullText.match(/(?:ឈ្មោះទំនិញ|ឈ្មោះ|ទំនិញ|product|name|item)\s*[:\-–]\s*(.+)/i)
   if (explicitNameMatch?.[1]) {
@@ -258,19 +290,24 @@ export function parseOcrProductText(rawText: string): {
   }
 
   if (!name) {
+    const escapedCode = code
+      ? new RegExp(code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s*'), 'gi')
+      : null
+
     const candidateLines = lines
-      .map((line) =>
-        line
+      .map((line) => {
+        let cleaned = line
           .replace(/(?:លេខកូដ|កូដអីវ៉ាន់|កូដ|code|sku)\s*[:#\-–]?\s*[A-Za-z0-9\-_/.]+/gi, '')
           .replace(/\$\s*\d+(?:,\d{3})*(?:\.\d{1,2})?/g, '')
-          .replace(/\d+(?:[.,]\d{3})*\s*(?:៛|KHR|រៀល|\$|USD)/gi, '')
-          .replace(code ? new RegExp(code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi') : /$^/, '')
-          .replace(/^[:#\-–•|.\s]+|[:#\-–•|.\s]+$/g, '')
-          .trim()
-      )
+          .replace(/\d+(?:,\d{3})*(?:\.\d{1,2})?\s*(?:\$|USD)/gi, '')
+          .replace(/\d+(?:[.,]\d{3})*\s*(?:៛|KHR|រៀល)/gi, '')
+        if (escapedCode) {
+          cleaned = cleaned.replace(escapedCode, '')
+        }
+        return cleaned.replace(/^[:#\-–•|.\s]+|[:#\-–•|.\s]+$/g, '').trim()
+      })
       .filter((line) => line.length >= 2 && /[\u1780-\u17FFA-Za-z]/.test(line))
 
-    // Prefer lines with Khmer text or longest meaningful line
     const khmerLine = candidateLines.find((l) => /[\u1780-\u17FF]/.test(l))
     name = khmerLine || candidateLines.sort((a, b) => b.length - a.length)[0] || ''
   }
@@ -278,7 +315,25 @@ export function parseOcrProductText(rawText: string): {
   return { code, name, unitPrice, currency }
 }
 
-/** Full scan pipeline: 1) Instant QR/Barcode -> 2) Khmer+English OCR fallback */
+/** Resolve createWorker & PSM safely across Vite dev ESM and Rolldown production CommonJS interop */
+async function loadTesseractRuntime() {
+  const mod = (await import('tesseract.js')) as unknown as {
+    createWorker?: typeof import('tesseract.js').createWorker
+    PSM?: typeof import('tesseract.js').PSM
+    default?: {
+      createWorker?: typeof import('tesseract.js').createWorker
+      PSM?: typeof import('tesseract.js').PSM
+    }
+  }
+  const createWorker = mod.createWorker ?? mod.default?.createWorker
+  const PSM = mod.PSM ?? mod.default?.PSM
+  if (typeof createWorker !== 'function') {
+    throw new Error('Tesseract OCR runtime unavailable')
+  }
+  return { createWorker, PSM }
+}
+
+/** Full scan pipeline: 1) Instant QR/Barcode -> 2) Khmer+English OCR on normalized image */
 export async function scanProductImage(
   imageDataUrl: string,
   products: Product[],
@@ -288,10 +343,12 @@ export async function scanProductImage(
     onProgress?: (pct: number, statusText: string) => void
   }
 ): Promise<ScannedProductResult> {
-  options.onProgress?.(10, 'កំពុងស្កេន QR / Barcode លើរូបភាព...')
+  options.onProgress?.(8, 'កំពុងរៀបចំរូបភាព...')
+  const scanCanvas = await prepareScanCanvas(imageDataUrl, 1280)
 
   if (!options.forceOcr) {
-    const detected = await detectCodeFromImage(imageDataUrl)
+    options.onProgress?.(14, 'កំពុងស្កេន QR / Barcode លើរូបភាព...')
+    const detected = await detectCodeFromCanvas(scanCanvas)
     if (detected) {
       const payload = tryParseQrPayload(detected.raw)
       if (payload) {
@@ -311,7 +368,6 @@ export async function scanProductImage(
         }
       }
 
-      // Plain QR or 1D Barcode (e.g. SKU / EAN)
       const matched = findMatchingStockProduct(products, detected.raw, '')
       options.onProgress?.(100, 'ស្កេនលេខកូដជោគជ័យ!')
       return {
@@ -327,27 +383,49 @@ export async function scanProductImage(
     }
   }
 
-  // Step 2: OCR text recognition (Khmer + English) directly from image
-  options.onProgress?.(20, 'កំពុងផ្ទុកប្រព័ន្ធអានអក្សរខ្មែរ/អង់គ្លេស (OCR)...')
+  // Step 2: OCR text recognition (Khmer + English) via local same-origin worker
+  options.onProgress?.(20, 'កំពុងបើកប្រព័ន្ធអានអក្សរខ្មែរ/អង់គ្លេស (OCR)...')
 
-  const { createWorker } = await import('tesseract.js')
+  const { createWorker, PSM } = await loadTesseractRuntime()
   const langs = options.ocrLang === 'khm+eng' ? ['khm', 'eng'] : ['eng']
+  const workerUrl = new URL('/tesseract/worker.min.js', window.location.origin).href
 
   const worker = await createWorker(langs, 1, {
+    workerPath: workerUrl,
+    workerBlobURL: false,
     logger: (m) => {
       if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-        const pct = Math.min(95, 35 + Math.round(m.progress * 60))
+        const pct = Math.min(95, 40 + Math.round(m.progress * 55))
         options.onProgress?.(pct, `កំពុងអានឈ្មោះ និងលេខកូដលើរូបភាព... ${pct}%`)
-      } else if (m.status && m.status.includes('loading')) {
-        options.onProgress?.(28, 'កំពុងទាញទិន្នន័យភាសាអានអក្សរ (លើកដំបូង)...')
+      } else if (m.status && (m.status.includes('loading') || m.status.includes('initializing'))) {
+        options.onProgress?.(30, 'កំពុងទាញទិន្នន័យភាសាអានអក្សរ (លើកដំបូង)...')
       }
     },
   })
 
   try {
-    const {
+    // SPARSE_TEXT mode excels at reading scattered labels, prices & codes overlaid on product photos
+    if (PSM?.SPARSE_TEXT) {
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.SPARSE_TEXT,
+      })
+    }
+
+    const imageBlob = await canvasToBlob(scanCanvas)
+    let {
       data: { text },
-    } = await worker.recognize(imageDataUrl)
+    } = await worker.recognize(imageBlob)
+
+    // If SPARSE_TEXT returned almost nothing, retry with AUTO mode
+    if ((text || '').trim().length < 3 && PSM?.AUTO) {
+      await worker.setParameters({
+        tessedit_pageseg_mode: PSM.AUTO,
+      })
+      const retry = await worker.recognize(imageBlob)
+      if ((retry.data.text || '').trim().length > (text || '').trim().length) {
+        text = retry.data.text
+      }
+    }
 
     const parsed = parseOcrProductText(text || '')
     const matched = findMatchingStockProduct(products, parsed.code, parsed.name)
