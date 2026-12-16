@@ -105,7 +105,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
     <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-28 md:pb-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[12px] font-medium text-teal-700">សរុប {customers.length} អតិថិជន</p>
+          <p className="text-[12px] font-medium text-blue-600">សរុប {customers.length} អតិថិជន</p>
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900">
             អតិថិជន • Customers
           </h1>
@@ -114,7 +114,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
         <button
           type="button"
           onClick={openCreateModal}
-          className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.98]"
+          className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           <span>បន្ថែមអតិថិជន</span>
@@ -128,7 +128,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ស្វែងរកតាមឈ្មោះ លេខទូរស័ព្ទ ឬទីតាំងអតិថិជន..."
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-2xs outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-2xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
         />
       </div>
 
@@ -144,7 +144,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
             return (
               <div
                 key={c.id}
-                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-teal-300 hover:shadow-md"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-2xs transition hover:border-blue-300 hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
@@ -152,11 +152,11 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
 
                     <div className="mt-1.5 space-y-1 text-[12.5px] text-slate-600">
                       <div className="flex items-center gap-1.5">
-                        <Phone className="h-3.5 w-3.5 text-teal-700" />
+                        <Phone className="h-3.5 w-3.5 text-blue-600" />
                         {c.phone ? (
                           <a
                             href={`tel:${c.phone.replace(/\s+/g, '')}`}
-                            className="font-semibold text-slate-800 underline-offset-2 hover:text-teal-700 hover:underline"
+                            className="font-semibold text-slate-800 underline-offset-2 hover:text-blue-600 hover:underline"
                           >
                             {c.phone}
                           </a>
@@ -209,7 +209,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                       </span>
                     )}
                     {st.usd > 0 && (
-                      <span className="ml-2 font-semibold text-teal-700">
+                      <span className="ml-2 font-semibold text-blue-600">
                         {formatMoney(st.usd, 'USD')}
                       </span>
                     )}
@@ -218,7 +218,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                   <button
                     type="button"
                     onClick={() => onCreateInvoiceForCustomer(c)}
-                    className="flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1.5 text-[12px] font-semibold text-teal-800 ring-1 ring-teal-200/80 transition hover:bg-teal-100"
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 transition hover:bg-blue-100"
                   >
                     <FilePlus2 className="h-3.5 w-3.5" />
                     <span>ចេញវិក្កយបត្រ</span>
@@ -265,7 +265,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="ឧ. អ្នកស្រី ចិន្តា ឬ ឈ្មោះហាង..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
@@ -278,7 +278,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="012 778 899"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
@@ -291,7 +291,7 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   placeholder="សង្កាត់... ក្រុង/ខេត្ត..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
@@ -304,14 +304,14 @@ export const CustomersTab: React.FC<CustomersTabProps> = ({
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="ឧ. អតិថិជនប្រចាំ ទូទាត់តាម ABA..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[13.5px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
             </div>
 
             <button
               type="submit"
-              className="mt-5 w-full rounded-xl bg-teal-700 py-3 text-[14px] font-semibold text-white transition hover:bg-teal-800"
+              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-[14px] font-semibold text-white transition hover:bg-blue-700"
             >
               រក្សាទុកអតិថិជន
             </button>

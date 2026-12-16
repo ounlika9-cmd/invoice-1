@@ -113,7 +113,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
     <div className="mx-auto w-full max-w-3xl px-4 pt-5 pb-28 md:pb-10">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[12px] font-medium text-teal-700">កំណត់ព័ត៌មានហាង ក្រដាសព្រីន និង Backup</p>
+          <p className="text-[12px] font-medium text-blue-600">កំណត់ព័ត៌មានហាង ក្រដាសព្រីន និង Backup</p>
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900">
             ការកំណត់ • Settings
           </h1>
@@ -122,7 +122,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         <button
           type="button"
           onClick={handleSave}
-          className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-teal-800"
+          className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700"
         >
           <Save className="h-4 w-4" />
           <span>រក្សាទុក</span>
@@ -133,7 +133,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         {/* Section 1: Business Profile */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
-            <Building2 className="h-4 w-4 text-teal-700" />
+            <Building2 className="h-4 w-4 text-blue-600" />
             <span>ព័ត៌មានអាជីវកម្ម (Business Profile)</span>
           </div>
 
@@ -146,13 +146,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               value={form.name}
               onChange={(e) => updateField('name', e.target.value)}
               placeholder="ឧ. ហាង សុវណ្ណា ម៉ាត"
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
             />
           </div>
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-600">
-              <Briefcase className="h-3.5 w-3.5 text-teal-700" />
+              <Briefcase className="h-3.5 w-3.5 text-blue-600" />
               <span>មុខងារ / ប្រភេទអាជីវកម្ម (Business Function)</span>
             </label>
             <input
@@ -160,13 +160,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               value={form.businessType}
               onChange={(e) => updateField('businessType', e.target.value)}
               placeholder="ឧ. លក់ដុំ និងលក់រាយ ទំនិញប្រើប្រាស់ គ្រឿងសំណង់ ឬគ្រឿងសម្អាង..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
             />
           </div>
 
           <div>
             <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-600">
-              <MapPin className="h-3.5 w-3.5 text-teal-700" />
+              <MapPin className="h-3.5 w-3.5 text-blue-600" />
               <span>ទីតាំង / អាសយដ្ឋាន (Location)</span>
             </label>
             <textarea
@@ -174,14 +174,14 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               value={form.address}
               onChange={(e) => updateField('address', e.target.value)}
               placeholder="ផ្ទះលេខ... ផ្លូវ... សង្កាត់... ខណ្ឌ..."
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 flex items-center gap-1.5 text-[12px] font-medium text-slate-600">
-                <Phone className="h-3.5 w-3.5 text-teal-700" />
+                <Phone className="h-3.5 w-3.5 text-blue-600" />
                 <span>លេខទូរស័ព្ទម្ចាស់អាជីវកម្ម (Owner Phone)</span>
               </label>
               <input
@@ -189,7 +189,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 value={form.phone}
                 onChange={(e) => updateField('phone', e.target.value)}
                 placeholder="012 556 778 / 096 889 900"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
 
@@ -202,7 +202,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 value={form.ownerName}
                 onChange={(e) => updateField('ownerName', e.target.value)}
                 placeholder="ឧ. លោក/អ្នកស្រី..."
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -211,7 +211,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         {/* Section 2: Portrait Paper Size Settings */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
-            <Printer className="h-4 w-4 text-teal-700" />
+            <Printer className="h-4 w-4 text-blue-600" />
             <span>កំណត់ក្រដាសបោះពុម្ព (Portrait — ក្រដាសបញ្ឈរ)</span>
           </div>
           <p className="text-[12px] text-slate-500">
@@ -232,7 +232,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                   }}
                   className={`rounded-xl border p-3 text-left transition ${
                     active
-                      ? 'border-teal-700 bg-teal-50 text-teal-900 ring-1 ring-teal-700'
+                      ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                       : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -247,7 +247,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         {/* Section 3: Logo & Payment QR */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
-            <QrCode className="h-4 w-4 text-teal-700" />
+            <QrCode className="h-4 w-4 text-blue-600" />
             <span>ឡូហ្គោហាង និង QR Code ទូទាត់ប្រាក់</span>
           </div>
 
@@ -272,7 +272,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="rounded-lg bg-teal-700 px-3 py-1 text-[11.5px] font-semibold text-white"
+                  className="rounded-lg bg-blue-600 px-3 py-1 text-[11.5px] font-semibold text-white"
                 >
                   ជ្រើសរូប
                 </button>
@@ -312,7 +312,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => qrInputRef.current?.click()}
-                  className="rounded-lg bg-teal-700 px-3 py-1 text-[11.5px] font-semibold text-white"
+                  className="rounded-lg bg-blue-600 px-3 py-1 text-[11.5px] font-semibold text-white"
                 >
                   ជ្រើសរូប
                 </button>
@@ -342,7 +342,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="text"
                 value={form.qrLabel}
                 onChange={(e) => updateField('qrLabel', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           )}
@@ -351,7 +351,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
         {/* Section 4: Currency, Codes & Footer */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
-            <Coins className="h-4 w-4 text-teal-700" />
+            <Coins className="h-4 w-4 text-blue-600" />
             <span>រូបិយប័ណ្ណ លេខកូដវិក្កយបត្រ-អីវ៉ាន់ និងឯកតា</span>
           </div>
 
@@ -363,7 +363,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 onClick={() => updateField('defaultCurrency', cur)}
                 className={`rounded-xl border py-2.5 text-[13px] font-bold transition ${
                   form.defaultCurrency === cur
-                    ? 'border-teal-700 bg-teal-50 text-teal-900 ring-1 ring-teal-700'
+                    ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                     : 'border-slate-200 bg-slate-50 text-slate-600'
                 }`}
               >
@@ -381,7 +381,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="number"
                 value={form.exchangeRate}
                 onChange={(e) => updateField('exchangeRate', Number(e.target.value) || 4100)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
 
@@ -393,7 +393,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="number"
                 value={form.defaultDeliveryFee}
                 onChange={(e) => updateField('defaultDeliveryFee', Number(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -407,7 +407,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="text"
                 value={form.invoicePrefix}
                 onChange={(e) => updateField('invoicePrefix', e.target.value)}
-                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
             <div>
@@ -421,7 +421,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 onChange={(e) =>
                   updateField('nextInvoiceNumber', Math.max(1, Number(e.target.value) || 1))
                 }
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
             <div>
@@ -432,7 +432,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="text"
                 value={form.productCodePrefix}
                 onChange={(e) => updateField('productCodePrefix', e.target.value)}
-                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -446,7 +446,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="text"
                 value={form.footerKm}
                 onChange={(e) => updateField('footerKm', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
             <div>
@@ -457,7 +457,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                 type="text"
                 value={form.footerEn}
                 onChange={(e) => updateField('footerEn', e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -496,12 +496,12 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
                   }
                 }}
                 placeholder="បន្ថែមឯកតាថ្មី (ឧ. ឡូ ឬ ដុំ)"
-                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
               <button
                 type="button"
                 onClick={handleAddUnit}
-                className="flex items-center gap-1 rounded-xl bg-slate-900 px-3.5 text-[13px] font-semibold text-white hover:bg-slate-800"
+                className="flex items-center gap-1 rounded-xl bg-blue-600 px-3.5 text-[13px] font-semibold text-white hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4" />
                 <span>បន្ថែម</span>
@@ -512,7 +512,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
 
         <button
           type="submit"
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 py-3.5 text-[14.5px] font-bold text-white shadow-sm transition hover:bg-teal-800"
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3.5 text-[14.5px] font-bold text-white shadow-sm transition hover:bg-blue-700"
         >
           <Save className="h-4 w-4" />
           <span>រក្សាទុកការកំណត់ទាំងអស់</span>
@@ -538,7 +538,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
               }}
               className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-[13px] font-semibold text-slate-800 transition hover:bg-slate-100"
             >
-              <Download className="h-4 w-4 text-teal-700" />
+              <Download className="h-4 w-4 text-blue-600" />
               <span>Export Backup</span>
             </button>
 

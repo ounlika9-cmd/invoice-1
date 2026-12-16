@@ -88,23 +88,23 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-28 md:pb-10">
-      {/* Top Hero Business Banner */}
-      <div className="mb-5 rounded-2xl bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-800 p-4 text-white shadow-md sm:p-5">
+      {/* Top Hero Business Banner (Blue & White) */}
+      <div className="mb-5 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 p-4 text-white shadow-md shadow-blue-900/15 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-teal-50">
-              KhmerBill • ប្រព័ន្ធចេញវិក្កយបត្រ
+            <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+              Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
             </span>
             <h1 className="mt-1.5 truncate text-[19px] font-bold sm:text-[22px]">
               {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
             </h1>
             {businessType ? (
-              <p className="mt-0.5 truncate text-[12px] text-teal-100/90">{businessType}</p>
+              <p className="mt-0.5 truncate text-[12px] text-blue-100">{businessType}</p>
             ) : !businessName ? (
               <button
                 type="button"
                 onClick={onOpenSettings}
-                className="mt-1 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-amber-200 transition hover:bg-white/25"
+                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-white/25"
               >
                 ចុចទីនេះដើម្បីកំណត់ឈ្មោះហាង ទីតាំង និងលេខទូរស័ព្ទ →
               </button>
@@ -114,7 +114,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
           <button
             type="button"
             onClick={() => onCreateNew(activeDocType)}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-[13.5px] font-bold text-slate-950 shadow-sm transition hover:bg-amber-300 active:scale-[0.98]"
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2.5 text-[13.5px] font-bold text-blue-700 shadow-sm transition hover:bg-blue-50 active:scale-[0.98]"
           >
             <Plus className="h-4 w-4" />
             <span>{isQuotation ? 'បង្កើតសម្រង់តម្លៃ' : 'ចេញវិក្កយបត្រថ្មី'}</span>
@@ -123,22 +123,22 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 
         {/* Summary Metrics inside Hero */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          <div className="rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
-            <div className="text-[11px] text-teal-100">សរុបប្រាក់រៀល (KHR)</div>
+          <div className="rounded-xl bg-white/15 px-3.5 py-2.5 backdrop-blur-xs">
+            <div className="text-[11px] text-blue-100">សរុបប្រាក់រៀល (KHR)</div>
             <div className="mt-0.5 text-[16px] font-extrabold tabular-nums sm:text-[18px]">
               {formatMoney(stats.khrTotal, 'KHR')}
             </div>
           </div>
 
-          <div className="rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
-            <div className="text-[11px] text-teal-100">សរុបដុល្លារ (USD)</div>
+          <div className="rounded-xl bg-white/15 px-3.5 py-2.5 backdrop-blur-xs">
+            <div className="text-[11px] text-blue-100">សរុបដុល្លារ (USD)</div>
             <div className="mt-0.5 text-[16px] font-extrabold tabular-nums sm:text-[18px]">
               {formatMoney(stats.usdTotal, 'USD')}
             </div>
           </div>
 
-          <div className="col-span-2 flex items-center justify-between rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:col-span-1 sm:block">
-            <div className="text-[11px] text-teal-100">ស្ថានភាពឯកសារ</div>
+          <div className="col-span-2 flex items-center justify-between rounded-xl bg-white/15 px-3.5 py-2.5 backdrop-blur-xs sm:col-span-1 sm:block">
+            <div className="text-[11px] text-blue-100">ស្ថានភាពឯកសារ</div>
             <div className="mt-0.5 text-[13px] font-bold">
               {isQuotation
                 ? `${scopedDocs.length} សម្រង់តម្លៃ`
@@ -149,14 +149,14 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
       </div>
 
       {/* Segmented Switcher: Invoices vs Quotations */}
-      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/75 p-1">
+      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-blue-100/70 p-1">
         <button
           type="button"
           onClick={() => onChangeDocType('invoice')}
           className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
             !isQuotation
-              ? 'bg-white text-teal-800 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-white text-blue-700 shadow-xs'
+              : 'text-slate-600 hover:text-blue-700'
           }`}
         >
           <FileText className="h-4 w-4" />
@@ -167,8 +167,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
           onClick={() => onChangeDocType('quotation')}
           className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
             isQuotation
-              ? 'bg-white text-teal-800 shadow-xs'
-              : 'text-slate-600 hover:text-slate-900'
+              ? 'bg-white text-blue-700 shadow-xs'
+              : 'text-slate-600 hover:text-blue-700'
           }`}
         >
           <ClipboardList className="h-4 w-4" />
@@ -185,7 +185,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="ស្វែងរកតាមលេខវិក្កយបត្រ ឈ្មោះ លេខទូរស័ព្ទ ឬលេខកូដអីវ៉ាន់..."
-            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-2xs outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-2xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
           />
         </div>
 
@@ -202,8 +202,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
                   filter === tab.id
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-700'
                 }`}
               >
                 {tab.label}
@@ -215,8 +215,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 
       {/* Document List */}
       {filteredDocs.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+        <div className="rounded-2xl border border-dashed border-blue-200 bg-white py-14 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
             {isQuotation ? <ClipboardList className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
           </div>
           <p className="text-[14px] font-medium text-slate-600">
@@ -225,7 +225,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
           <button
             type="button"
             onClick={() => onCreateNew(activeDocType)}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
             <span>{isQuotation ? 'បង្កើតសម្រង់តម្លៃដំបូង' : 'បង្កើតវិក្កយបត្រដំបូង'}</span>
@@ -242,12 +242,12 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                 key={doc.id}
                 type="button"
                 onClick={() => onOpenDoc(doc)}
-                className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition hover:border-teal-400 hover:shadow-md active:scale-[0.995]"
+                className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition hover:border-blue-400 hover:shadow-md active:scale-[0.995]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-sku rounded-md bg-teal-50 px-2 py-0.5 text-[11.5px] font-bold text-teal-800 ring-1 ring-teal-200/80">
+                      <span className="font-sku rounded-md bg-blue-50 px-2 py-0.5 text-[11.5px] font-bold text-blue-700 ring-1 ring-blue-200/80">
                         {doc.number}
                       </span>
                       <span className="text-[12px] text-slate-500">
@@ -283,7 +283,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                     <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500">
                       {doc.customerPhone && (
                         <span className="inline-flex items-center gap-1 font-medium text-slate-600">
-                          <Phone className="h-3 w-3 text-teal-600" />
+                          <Phone className="h-3 w-3 text-blue-600" />
                           {doc.customerPhone}
                         </span>
                       )}

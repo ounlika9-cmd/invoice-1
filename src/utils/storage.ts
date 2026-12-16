@@ -1,10 +1,13 @@
-import type {
-  AppData,
-  BusinessProfile,
-  TemplateConfig,
+import {
+  TEMPLATE_THEMES,
+  type AppData,
+  type BusinessProfile,
+  type TemplateConfig,
+  type TemplateThemeId,
 } from '../types/invoice'
 
-const STORAGE_KEY = 'khmerbill_pro_data_v3'
+const STORAGE_KEY = 'invoice_kh_data_v1'
+const PREV_STORAGE_KEY = 'khmerbill_pro_data_v3'
 const LEGACY_KEYS = ['khmer_invoice_app_data_v1', 'khmerbill_pro_data_v2']
 
 export const DEFAULT_BUSINESS: BusinessProfile = {
@@ -31,7 +34,7 @@ export const DEFAULT_BUSINESS: BusinessProfile = {
 }
 
 export const DEFAULT_TEMPLATE: TemplateConfig = {
-  themeId: 'emerald',
+  themeId: 'blue',
   paperSize: 'A4',
   fontStyle: 'modern',
   showBusinessType: true,
@@ -46,9 +49,16 @@ export const DEFAULT_TEMPLATE: TemplateConfig = {
   showSignatures: true,
 }
 
+function normalizeThemeId(themeId?: string): TemplateThemeId {
+  if (themeId && themeId in TEMPLATE_THEMES) {
+    return themeId as TemplateThemeId
+  }
+  return 'blue'
+}
+
 export function createEmptyData(): AppData {
   return {
-    version: 3,
+    version: 4,
     business: { ...DEFAULT_BUSINESS },
     template: { ...DEFAULT_TEMPLATE },
     products: [],
@@ -63,14 +73,38 @@ export function loadAppData(): AppData {
       localStorage.removeItem(oldKey)
     }
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return createEmptyData()
+    if (!raw) {
+      // Preserve any real data saved in v3 while switching default theme cleanly to blue
+      const prevRaw = localStorage.getItem(PREV_STORAGE_KEY)
+      if (prevRaw) {
+        localStorage.removeItem(PREV_STORAGE_KEY)
+        const prevParsed = JSON.parse(prevRaw) as Partial<AppData>
+        return {
+          version: 4,
+          business: { ...DEFAULT_BUSINESS, ...(prevParsed.business || {}) },
+          template: {
+            ...DEFAULT_TEMPLATE,
+            ...(prevParsed.template || {}),
+            themeId: 'blue',
+          },
+          products: Array.isArray(prevParsed.products) ? prevParsed.products : [],
+          customers: Array.isArray(prevParsed.customers) ? prevParsed.customers : [],
+          documents: Array.isArray(prevParsed.documents) ? prevParsed.documents : [],
+        }
+      }
+      return createEmptyData()
+    }
     const parsed = JSON.parse(raw) as Partial<AppData>
     if (!parsed || typeof parsed !== 'object') return createEmptyData()
 
     return {
-      version: 3,
+      version: 4,
       business: { ...DEFAULT_BUSINESS, ...(parsed.business || {}) },
-      template: { ...DEFAULT_TEMPLATE, ...(parsed.template || {}) },
+      template: {
+        ...DEFAULT_TEMPLATE,
+        ...(parsed.template || {}),
+        themeId: normalizeThemeId(parsed.template?.themeId),
+      },
       products: Array.isArray(parsed.products) ? parsed.products : [],
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
@@ -131,7 +165,7 @@ export function exportBackupJson(data: AppData): void {
   const a = document.createElement('a')
   const stamp = new Date().toISOString().slice(0, 10)
   a.href = url
-  a.download = `khmerbill-backup-${stamp}.json`
+  a.download = `invoice-kh-backup-${stamp}.json`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -142,9 +176,13 @@ export function parseBackupJson(text: string): AppData {
     throw new Error('ទម្រង់ឯកសារ Backup មិនត្រឹមត្រូវទេ')
   }
   return {
-    version: 3,
+    version: 4,
     business: { ...DEFAULT_BUSINESS, ...parsed.business },
-    template: { ...DEFAULT_TEMPLATE, ...(parsed.template || {}) },
+    template: {
+      ...DEFAULT_TEMPLATE,
+      ...(parsed.template || {}),
+      themeId: normalizeThemeId(parsed.template?.themeId),
+    },
     products: Array.isArray(parsed.products) ? parsed.products : [],
     customers: Array.isArray(parsed.customers) ? parsed.customers : [],
     documents: parsed.documents,

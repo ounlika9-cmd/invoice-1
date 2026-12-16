@@ -229,18 +229,18 @@ export default function App() {
   ]
 
   return (
-    <div className="flex min-h-dvh bg-[#F2F5F7] text-slate-900">
+    <div className="flex min-h-dvh bg-[#F4F7FB] text-slate-900">
       {/* Desktop / Tablet Original Brand Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm">
             <Receipt className="h-5 w-5" />
           </div>
           <div className="min-w-0">
             <div className="truncate text-[16px] font-extrabold tracking-tight text-slate-900">
-              KhmerBill
+              Invoice KH
             </div>
-            <div className="truncate text-[11px] font-medium text-teal-700">
+            <div className="truncate text-[11px] font-medium text-blue-600">
               វិក្កយបត្រអាជីវករ
             </div>
           </div>
@@ -252,7 +252,7 @@ export default function App() {
             onClick={() =>
               setEditor({ open: true, mode: 'create', docType: activeDocType })
             }
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 py-3 text-[13.5px] font-bold text-white shadow-sm transition hover:bg-teal-800"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-[13.5px] font-bold text-white shadow-sm transition hover:bg-blue-700"
           >
             <Plus className="h-4 w-4" />
             <span>ចេញវិក្កយបត្រថ្មី</span>
@@ -270,11 +270,11 @@ export default function App() {
                 onClick={() => handleSelectTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold transition ${
                   active
-                    ? 'bg-teal-50 text-teal-900 ring-1 ring-teal-200/80'
+                    ? 'bg-blue-50 text-blue-800 ring-1 ring-blue-200/80'
                     : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-teal-700' : 'text-slate-400'}`} />
+                <Icon className={`h-4 w-4 ${active ? 'text-blue-600' : 'text-slate-400'}`} />
                 <span>{item.labelKm}</span>
               </button>
             )
@@ -396,7 +396,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleSelectTab(item.id)}
                   className={`flex flex-col items-center justify-center py-1 transition ${
-                    active ? 'text-teal-700' : 'text-slate-400 hover:text-slate-700'
+                    active ? 'text-blue-600' : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
                   <Icon className="h-5 w-5" />
@@ -413,7 +413,7 @@ export default function App() {
                 onClick={() =>
                   setEditor({ open: true, mode: 'create', docType: 'invoice' })
                 }
-                className="-mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white shadow-lg shadow-teal-900/30 ring-4 ring-white transition active:scale-95"
+                className="-mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-lg shadow-blue-900/30 ring-4 ring-white transition active:scale-95"
               >
                 <Plus className="h-6 w-6" />
               </button>
@@ -428,7 +428,7 @@ export default function App() {
                   type="button"
                   onClick={() => handleSelectTab(item.id)}
                   className={`flex flex-col items-center justify-center py-1 transition ${
-                    active ? 'text-teal-700' : 'text-slate-400 hover:text-slate-700'
+                    active ? 'text-blue-600' : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
                   <Icon className="h-5 w-5" />

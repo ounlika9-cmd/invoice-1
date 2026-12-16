@@ -169,7 +169,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
   }
 
   return (
-    <div className="flex min-h-full flex-col bg-[#E8EEF2]">
+    <div className="flex min-h-full flex-col bg-[#ECF1F8]">
       {/* Clean Light Studio Header */}
       <header className="no-print sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-2 px-3 py-2.5 sm:px-5">
@@ -218,7 +218,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
             <button
               type="button"
               onClick={openSavePhotosModal}
-              className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-3 py-2 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-teal-800"
+              className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3 py-2 text-[12.5px] font-semibold text-white shadow-xs transition hover:bg-blue-700"
             >
               <FileImage className="h-3.5 w-3.5" />
               <span>រក្សាទុករូបភាព</span>
@@ -232,7 +232,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
             <button
               type="button"
               onClick={handlePrintPortrait}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-slate-800"
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-[12px] font-semibold text-white transition hover:bg-blue-800"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>ព្រីន ({paperConfig.labelKm})</span>
@@ -241,9 +241,9 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
             <button
               type="button"
               onClick={() => setShowStyleDrawer(true)}
-              className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition hover:bg-slate-100"
+              className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[12px] font-semibold text-slate-700 transition hover:bg-blue-50 hover:text-blue-700"
             >
-              <Palette className="h-3.5 w-3.5 text-teal-700" />
+              <Palette className="h-3.5 w-3.5 text-blue-600" />
               <span>ក្រដាស និងពណ៌</span>
             </button>
 
@@ -314,7 +314,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
               <div className="flex items-center gap-2">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-700">
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
                   <Smartphone className="h-4 w-4" />
                 </div>
                 <div>
@@ -341,7 +341,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                   onClick={() => handleSwitchImageFormat('jpg')}
                   className={`flex-1 rounded-lg py-1.5 text-[12px] font-semibold transition ${
                     imageFormat === 'jpg'
-                      ? 'bg-white text-teal-800 shadow-xs'
+                      ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600'
                   }`}
                 >
@@ -352,7 +352,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                   onClick={() => handleSwitchImageFormat('png')}
                   className={`flex-1 rounded-lg py-1.5 text-[12px] font-semibold transition ${
                     imageFormat === 'png'
-                      ? 'bg-white text-teal-800 shadow-xs'
+                      ? 'bg-white text-blue-700 shadow-xs'
                       : 'text-slate-600'
                   }`}
                 >
@@ -364,7 +364,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
               <div className="flex min-h-[260px] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-2.5">
                 {renderingImg ? (
                   <div className="flex flex-col items-center gap-2 py-12 text-slate-500">
-                    <Loader2 className="h-7 w-7 animate-spin text-teal-700" />
+                    <Loader2 className="h-7 w-7 animate-spin text-blue-600" />
                     <span className="text-[13px] font-medium">កំពុងបង្កើតរូបភាពច្បាស់...</span>
                   </div>
                 ) : renderedDataUrl ? (
@@ -379,7 +379,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
               </div>
 
               {/* Phone-specific instructions */}
-              <div className="mt-3 rounded-xl border border-teal-200/80 bg-teal-50/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-teal-900">
+              <div className="mt-3 rounded-xl border border-blue-200/80 bg-blue-50/70 px-3.5 py-2.5 text-[11.5px] leading-relaxed text-blue-950">
                 <p>
                   <strong>iPhone (iOS):</strong> ចុចប៊ូតុង{' '}
                   <strong>«រក្សាទុកចូលរូបភាព (Photos)»</strong> រួចជ្រើស{' '}
@@ -400,7 +400,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                   type="button"
                   disabled={renderingImg || !renderedFile}
                   onClick={handleSaveToPhonePhotos}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 py-3 text-[14px] font-semibold text-white shadow-sm transition hover:bg-teal-800 disabled:opacity-50"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-[14px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-50"
                 >
                   <Share2 className="h-4 w-4" />
                   <span>រក្សាទុកចូលរូបភាព (Photos / Share)</span>
@@ -414,7 +414,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                 className={`flex w-full items-center justify-center gap-2 rounded-xl py-3 text-[14px] font-semibold transition disabled:opacity-50 ${
                   canNativeFileShare
                     ? 'border border-slate-200 bg-white text-slate-800 hover:bg-slate-100'
-                    : 'bg-teal-700 text-white shadow-sm hover:bg-teal-800'
+                    : 'bg-blue-600 text-white shadow-sm hover:bg-blue-700'
                 }`}
               >
                 <Download className="h-4 w-4" />
@@ -469,7 +469,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                       onClick={() => onUpdateTemplate({ ...template, paperSize: size })}
                       className={`rounded-xl border px-2.5 py-2.5 text-center transition ${
                         active
-                          ? 'border-teal-700 bg-teal-50 text-teal-900 ring-1 ring-teal-700'
+                          ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                           : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
@@ -495,7 +495,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                       onClick={() => onUpdateTemplate({ ...template, themeId: id })}
                       className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-medium transition ${
                         active
-                          ? 'border-slate-900 bg-slate-900 text-white'
+                          ? 'border-blue-600 bg-blue-600 text-white'
                           : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
                       }`}
                     >
@@ -519,7 +519,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                   onClick={() => onUpdateTemplate({ ...template, fontStyle: 'modern' })}
                   className={`font-invoice-modern rounded-xl border py-2 text-[13px] font-medium ${
                     template.fontStyle === 'modern'
-                      ? 'border-teal-700 bg-teal-50 text-teal-900'
+                      ? 'border-blue-600 bg-blue-50 text-blue-900'
                       : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}
                 >
@@ -530,7 +530,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                   onClick={() => onUpdateTemplate({ ...template, fontStyle: 'classic' })}
                   className={`font-invoice-classic rounded-xl border py-2 text-[13px] font-medium ${
                     template.fontStyle === 'classic'
-                      ? 'border-teal-700 bg-teal-50 text-teal-900'
+                      ? 'border-blue-600 bg-blue-50 text-blue-900'
                       : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}
                 >
@@ -561,7 +561,7 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                     onChange={(e) =>
                       onUpdateTemplate({ ...template, [opt.key]: e.target.checked })
                     }
-                    className="h-4 w-4 accent-teal-700"
+                    className="h-4 w-4 accent-blue-600"
                   />
                 </label>
               ))}

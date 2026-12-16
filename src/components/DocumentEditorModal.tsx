@@ -298,7 +298,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F2F5F7]">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#F4F7FB]">
       {/* Hidden shared file input for line-item product photos */}
       <input
         ref={itemFileInputRef}
@@ -332,13 +332,13 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   ? 'បង្កើតសម្រង់តម្លៃថ្មី'
                   : 'បង្កើតវិក្កយបត្រថ្មី'}
             </h2>
-            <p className="font-sku text-[11px] font-semibold text-teal-700">{number}</p>
+            <p className="font-sku text-[11px] font-semibold text-blue-600">{number}</p>
           </div>
 
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-teal-800"
+            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-blue-700"
           >
             <Save className="h-4 w-4" />
             <span>រក្សាទុក</span>
@@ -372,7 +372,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 type="text"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
 
@@ -382,7 +382,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -393,7 +393,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               onClick={() => handleSwitchCurrency('KHR')}
               className={`rounded-xl border py-2.5 text-[13px] font-bold transition ${
                 currency === 'KHR'
-                  ? 'border-teal-700 bg-teal-50 text-teal-900 ring-1 ring-teal-700'
+                  ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
                   : 'border-slate-200 bg-slate-50 text-slate-600'
               }`}
             >
@@ -404,7 +404,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               onClick={() => handleSwitchCurrency('USD')}
               className={`rounded-xl border py-2.5 text-[13px] font-bold transition ${
                 currency === 'USD'
-                  ? 'border-amber-600 bg-amber-50 text-amber-900 ring-1 ring-amber-600'
+                  ? 'border-sky-600 bg-sky-50 text-sky-900 ring-1 ring-sky-600'
                   : 'border-slate-200 bg-slate-50 text-slate-600'
               }`}
             >
@@ -419,7 +419,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 type="number"
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(Number(e.target.value) || 4100)}
-                className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-[13px] font-semibold text-slate-900 outline-none focus:border-teal-600"
+                className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-[13px] font-semibold text-slate-900 outline-none focus:border-blue-600"
               />
               <span className="font-semibold text-slate-700">៛</span>
             </div>
@@ -434,7 +434,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowCustomerPicker((v) => !v)}
-                className="flex items-center gap-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-800 ring-1 ring-teal-200/80 hover:bg-teal-100"
+                className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
               >
                 <Users className="h-3.5 w-3.5" />
                 <span>ជ្រើសពីបញ្ជី ({customers.length})</span>
@@ -449,7 +449,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   key={c.id}
                   type="button"
                   onClick={() => handleSelectCustomer(c)}
-                  className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2 text-left shadow-2xs ring-1 ring-slate-200/60 transition hover:bg-teal-50"
+                  className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2 text-left shadow-2xs ring-1 ring-slate-200/60 transition hover:bg-blue-50"
                 >
                   <div>
                     <div className="text-[13px] font-semibold text-slate-900">{c.name}</div>
@@ -458,7 +458,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                       {c.address ? ` • ${c.address}` : ''}
                     </div>
                   </div>
-                  <UserCheck className="h-4 w-4 text-teal-700" />
+                  <UserCheck className="h-4 w-4 text-blue-600" />
                 </button>
               ))}
             </div>
@@ -477,14 +477,14 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   setCustomerName(e.target.value)
                   setCustomerId(undefined)
                 }}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
-                  <Phone className="h-3 w-3 text-teal-700" />
+                  <Phone className="h-3 w-3 text-blue-600" />
                   <span>លេខទូរស័ព្ទអតិថិជន</span>
                 </label>
                 <input
@@ -492,7 +492,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   placeholder="012 778 899"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
@@ -505,7 +505,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   placeholder="ភ្នំពេញ / ខេត្ត..."
                   value={customerAddress}
                   onChange={(e) => setCustomerAddress(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
             </div>
@@ -516,7 +516,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   type="checkbox"
                   checked={saveNewCustomer}
                   onChange={(e) => setSaveNewCustomer(e.target.checked)}
-                  className="h-4 w-4 accent-teal-700"
+                  className="h-4 w-4 accent-blue-600"
                 />
                 <span>រក្សាទុកអតិថិជនថ្មីចូលក្នុងបញ្ជីអតិថិជនអូតូ</span>
               </label>
@@ -540,7 +540,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowProductPicker((v) => !v)}
-                className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-[12px] font-semibold text-amber-800 ring-1 ring-amber-200/80 hover:bg-amber-100"
+                className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
               >
                 <PackagePlus className="h-3.5 w-3.5" />
                 <span>ជ្រើសពីស្តុកទំនិញ ({products.length})</span>
@@ -550,9 +550,9 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
 
           {/* Product Catalog Quick Picker */}
           {showProductPicker && (
-            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/40 p-3">
+            <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/50 p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[12px] font-bold text-amber-900">
+                <span className="text-[12px] font-bold text-blue-900">
                   ចុចលើទំនិញដើម្បីបញ្ចូលក្នុងវិក្កយបត្រ (ភ្ជាប់រូបភាព & កូដអូតូ)
                 </span>
                 <button
@@ -571,7 +571,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
                   placeholder="ស្វែងរកតាមកូដ ឬឈ្មោះទំនិញ..."
-                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-[12.5px] text-slate-900 outline-none focus:border-teal-600"
+                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-[12.5px] text-slate-900 outline-none focus:border-blue-600"
                 />
               </div>
 
@@ -581,7 +581,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     key={p.id}
                     type="button"
                     onClick={() => addProductFromCatalog(p)}
-                    className="flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:ring-teal-500"
+                    className="flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:ring-blue-500"
                   >
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
                       {p.imageDataUrl ? (
@@ -592,19 +592,19 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5">
-                        <span className="font-sku rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                        <span className="font-sku rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
                           {p.code}
                         </span>
                         <span className="truncate text-[13px] font-semibold text-slate-900">
                           {p.name}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[11.5px] font-semibold text-teal-700 tabular-nums">
+                      <div className="mt-0.5 text-[11.5px] font-semibold text-blue-600 tabular-nums">
                         {formatMoney(p.unitPrice, p.currency)}
                         {p.unit ? ` / ${p.unit}` : ''}
                       </div>
                     </div>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
                       <Plus className="h-4 w-4" />
                     </span>
                   </button>
@@ -623,12 +623,12 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                 >
                   <div className="mb-2.5 flex items-center justify-between">
-                    <span className="rounded-md bg-teal-700 px-2 py-0.5 text-[11px] font-bold text-white">
+                    <span className="rounded-md bg-blue-600 px-2 py-0.5 text-[11px] font-bold text-white">
                       ទំនិញ #{idx + 1}
                     </span>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[13.5px] font-bold text-teal-800 tabular-nums">
+                      <span className="text-[13.5px] font-bold text-blue-700 tabular-nums">
                         {formatMoney(rowTotal, currency)}
                       </span>
                       {items.length > 1 && (
@@ -651,7 +651,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         type="button"
                         onClick={() => triggerItemPhotoUpload(idx)}
                         title="បញ្ចូល / ប្តូររូបភាពទំនិញ"
-                        className="group flex h-16 w-16 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white text-slate-400 transition hover:border-teal-600 hover:text-teal-700"
+                        className="group flex h-16 w-16 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white text-slate-400 transition hover:border-blue-600 hover:text-blue-600"
                       >
                         {item.imageDataUrl ? (
                           <img
@@ -686,7 +686,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                           placeholder="លេខកូដអីវ៉ាន់ (ឧ. SP-101)"
                           value={item.code}
                           onChange={(e) => updateItem(idx, { code: e.target.value })}
-                          className="font-sku w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-[12.5px] font-semibold text-teal-800 uppercase placeholder-slate-400 outline-none focus:border-teal-600"
+                          className="font-sku w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-[12.5px] font-semibold text-blue-700 uppercase placeholder-slate-400 outline-none focus:border-blue-600"
                         />
                       </div>
 
@@ -695,7 +695,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         placeholder="ឈ្មោះ និងបរិយាយទំនិញ *"
                         value={item.name}
                         onChange={(e) => updateItem(idx, { name: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600"
                       />
                     </div>
                   </div>
@@ -714,7 +714,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         onChange={(e) =>
                           updateItem(idx, { qty: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-teal-600"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-blue-600"
                       />
                     </div>
 
@@ -727,7 +727,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         placeholder="កញ្ចប់ / ដប"
                         value={item.unit}
                         onChange={(e) => updateItem(idx, { unit: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600"
                       />
                     </div>
 
@@ -743,7 +743,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         onChange={(e) =>
                           updateItem(idx, { unitPrice: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-right text-[13.5px] font-semibold text-slate-900 outline-none focus:border-teal-600"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-right text-[13.5px] font-semibold text-slate-900 outline-none focus:border-blue-600"
                       />
                     </div>
                   </div>
@@ -758,7 +758,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                           onClick={() => updateItem(idx, { unit: item.unit === u ? '' : u })}
                           className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                             item.unit === u
-                              ? 'bg-teal-700 text-white'
+                              ? 'bg-blue-600 text-white'
                               : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
                           }`}
                         >
@@ -775,7 +775,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <button
             type="button"
             onClick={addEmptyItem}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-teal-400 bg-teal-50/50 py-3 text-[13.5px] font-semibold text-teal-800 transition hover:bg-teal-50"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/50 py-3 text-[13.5px] font-semibold text-blue-700 transition hover:bg-blue-50"
           >
             <Plus className="h-4 w-4" />
             <span>បន្ថែមជួរទំនិញថ្មី</span>
@@ -791,10 +791,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <div className="grid grid-cols-12 gap-2.5">
             <div className="col-span-7">
               <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
-                <Percent className="h-3 w-3 text-teal-700" />
+                <Percent className="h-3 w-3 text-blue-600" />
                 <span>បញ្ចុះតម្លៃ (Discount)</span>
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-within:border-teal-600 focus-within:bg-white">
+              <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-within:border-blue-600 focus-within:bg-white">
                 <input
                   type="number"
                   step="any"
@@ -810,7 +810,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     onClick={() => setDiscountType('amount')}
                     className={`px-2.5 text-[12px] font-bold ${
                       discountType === 'amount'
-                        ? 'bg-teal-700 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -821,7 +821,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     onClick={() => setDiscountType('percent')}
                     className={`px-2.5 text-[12px] font-bold ${
                       discountType === 'percent'
-                        ? 'bg-teal-700 text-white'
+                        ? 'bg-blue-600 text-white'
                         : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
@@ -833,7 +833,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
 
             <div className="col-span-5">
               <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
-                <Truck className="h-3 w-3 text-teal-700" />
+                <Truck className="h-3 w-3 text-blue-600" />
                 <span>ថ្លៃដឹកជញ្ជូន ({sym})</span>
               </label>
               <input
@@ -843,7 +843,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 placeholder="0"
                 value={deliveryFee || ''}
                 onChange={(e) => setDeliveryFee(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
               />
             </div>
           </div>
@@ -889,7 +889,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               placeholder="ឧ. ដឹកជូននៅម៉ោង ៤ ល្ងាច ឬ លេខគណនី ABA..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600 focus:bg-white"
             />
           </div>
         </section>
@@ -900,7 +900,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <div>
             <div className="text-[11px] font-medium text-slate-500">សរុបរួម / Grand Total</div>
-            <div className="text-[19px] font-extrabold text-teal-800 tabular-nums">
+            <div className="text-[19px] font-extrabold text-blue-700 tabular-nums">
               {formatMoney(totals.grandTotal, currency)}
             </div>
             <div className="text-[11px] font-medium text-slate-500 tabular-nums">
@@ -911,7 +911,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.98]"
+            className="flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-blue-700 active:scale-[0.98]"
           >
             <Save className="h-4 w-4" />
             <span>រក្សាទុក និងមើល</span>

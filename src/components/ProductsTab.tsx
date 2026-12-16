@@ -114,7 +114,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
       {/* Header */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[12px] font-medium text-teal-700">
+          <p className="text-[12px] font-medium text-blue-600">
             បញ្ជីទំនិញ និងលេខកូដអីវ៉ាន់ ({products.length} មុខ)
           </p>
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900">
@@ -125,7 +125,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
         <button
           type="button"
           onClick={openCreate}
-          className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-teal-900/20 transition hover:bg-teal-800 active:scale-[0.98]"
+          className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-blue-900/15 transition hover:bg-blue-700 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           <span>បន្ថែមទំនិញថ្មី</span>
@@ -140,7 +140,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="ស្វែងរកតាមលេខកូដអីវ៉ាន់ (ឧ. SP-101) ឈ្មោះ ឬប្រភេទទំនិញ..."
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-xs outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
         />
       </div>
 
@@ -154,7 +154,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           <button
             type="button"
             onClick={openCreate}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             <span>បន្ថែមទំនិញដំបូង</span>
@@ -165,7 +165,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           {filtered.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-teal-300 hover:shadow-md"
+              className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-blue-300 hover:shadow-md"
             >
               <div className="flex gap-3">
                 {/* Product Thumbnail */}
@@ -183,7 +183,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
 
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-sku inline-flex items-center gap-1 rounded-md bg-teal-50 px-2 py-0.5 text-[11px] font-semibold text-teal-800 ring-1 ring-teal-200/80">
+                    <span className="font-sku inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200/80">
                       <Barcode className="h-3 w-3" />
                       {p.code}
                     </span>
@@ -224,7 +224,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               </div>
 
               <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-                <div className="text-[16px] font-bold text-teal-800 tabular-nums">
+                <div className="text-[16px] font-bold text-blue-700 tabular-nums">
                   {formatMoney(p.unitPrice, p.currency)}
                   {p.unit && (
                     <span className="ml-1 text-[11.5px] font-normal text-slate-500">
@@ -236,7 +236,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                 <button
                   type="button"
                   onClick={() => onQuickInvoiceProduct(p)}
-                  className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-[12px] font-semibold text-amber-800 ring-1 ring-amber-200/80 transition hover:bg-amber-100"
+                  className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 transition hover:bg-blue-100"
                 >
                   <FilePlus2 className="h-3.5 w-3.5" />
                   <span>ចេញវិក្កយបត្រ</span>
@@ -294,7 +294,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => photoInputRef.current?.click()}
-                    className="flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-teal-800"
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-blue-700"
                   >
                     <Camera className="h-3.5 w-3.5" />
                     <span>ជ្រើស / ថតរូប</span>
@@ -334,7 +334,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                     placeholder="SP-105"
-                    className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 uppercase outline-none focus:border-teal-600 focus:bg-white"
+                    className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 uppercase outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
 
@@ -347,7 +347,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
                     placeholder="ភេសជ្ជៈ / គ្រឿងសម្អាង..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
               </div>
@@ -362,7 +362,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="ឧ. កាហ្វេគ្រាប់លីង 500g"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
@@ -374,7 +374,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     value={unit}
                     onChange={(e) => setUnit(e.target.value)}
                     placeholder="កេស / ដប"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
 
@@ -386,7 +386,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     min="0"
                     value={unitPrice || ''}
                     onChange={(e) => setUnitPrice(parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
 
@@ -395,7 +395,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value as Currency)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   >
                     <option value="KHR">៛ KHR</option>
                     <option value="USD">$ USD</option>
@@ -412,7 +412,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                       onClick={() => setUnit(u)}
                       className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition ${
                         unit === u
-                          ? 'bg-teal-700 text-white'
+                          ? 'bg-blue-600 text-white'
                           : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                       }`}
                     >
@@ -425,7 +425,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
 
             <button
               type="submit"
-              className="mt-5 w-full rounded-xl bg-teal-700 py-3 text-[14.5px] font-semibold text-white shadow-sm transition hover:bg-teal-800"
+              className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-[14.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700"
             >
               រក្សាទុកទំនិញ
             </button>

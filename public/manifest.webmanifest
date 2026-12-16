@@ -1,11 +1,11 @@
 {
-  "name": "KhmerBill - វិក្កយបត្រអាជីវករ",
-  "short_name": "KhmerBill",
+  "name": "Invoice KH - វិក្កយបត្រអាជីវករ",
+  "short_name": "Invoice KH",
   "description": "ប្រព័ន្ធគ្រប់គ្រងទំនិញ អតិថិជន និងចេញវិក្កយបត្រសម្រាប់អាជីវករកម្ពុជា",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F2F5F7",
-  "theme_color": "#0F766E",
+  "background_color": "#F4F7FB",
+  "theme_color": "#1D4ED8",
   "orientation": "portrait",
   "icons": [
     {

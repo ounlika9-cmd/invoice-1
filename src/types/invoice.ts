@@ -3,7 +3,7 @@ export type DocType = 'invoice' | 'quotation'
 export type DocStatus = 'unpaid' | 'paid'
 export type DiscountType = 'amount' | 'percent'
 export type PaperSize = 'A4' | 'A5' | '80mm'
-export type TemplateThemeId = 'emerald' | 'ocean' | 'indigo' | 'terracotta' | 'charcoal'
+export type TemplateThemeId = 'blue' | 'sky' | 'navy' | 'emerald' | 'charcoal'
 export type AppTab = 'documents' | 'products' | 'customers' | 'settings'
 
 export interface BusinessProfile {
@@ -120,49 +120,49 @@ export interface ThemePalette {
 }
 
 export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
+  blue: {
+    id: 'blue',
+    nameKm: 'ខៀវ និងស (ដើម)',
+    nameEn: 'Classic Blue',
+    primary: '#1D4ED8',
+    primaryDark: '#1E40AF',
+    secondary: '#60A5FA',
+    softBg: '#EFF6FF',
+    border: '#CBD5E1',
+    badgeText: '#1D4ED8',
+  },
+  sky: {
+    id: 'sky',
+    nameKm: 'ខៀវផ្ទៃមេឃ',
+    nameEn: 'Sky Blue',
+    primary: '#0284C7',
+    primaryDark: '#0369A1',
+    secondary: '#38BDF8',
+    softBg: '#F0F9FF',
+    border: '#CBD5E1',
+    badgeText: '#0284C7',
+  },
+  navy: {
+    id: 'navy',
+    nameKm: 'ខៀវចាស់ប្រណីត',
+    nameEn: 'Royal Navy',
+    primary: '#1E3A8A',
+    primaryDark: '#172554',
+    secondary: '#3B82F6',
+    softBg: '#EFF6FF',
+    border: '#CBD5E1',
+    badgeText: '#1E3A8A',
+  },
   emerald: {
     id: 'emerald',
-    nameKm: 'បៃតងត្បូងមរកត',
-    nameEn: 'Khmer Emerald',
+    nameKm: 'បៃតងមរកត',
+    nameEn: 'Emerald',
     primary: '#0F766E',
     primaryDark: '#115E59',
-    secondary: '#D97706',
+    secondary: '#14B8A6',
     softBg: '#F0FDFA',
     border: '#CBD5E1',
     badgeText: '#0F766E',
-  },
-  ocean: {
-    id: 'ocean',
-    nameKm: 'ខៀវសមុទ្រ',
-    nameEn: 'Ocean Blue',
-    primary: '#0369A1',
-    primaryDark: '#075985',
-    secondary: '#0EA5E9',
-    softBg: '#F0F9FF',
-    border: '#CBD5E1',
-    badgeText: '#0369A1',
-  },
-  indigo: {
-    id: 'indigo',
-    nameKm: 'ស្វាយខៀវប្រណីត',
-    nameEn: 'Executive Indigo',
-    primary: '#3730A3',
-    primaryDark: '#312E81',
-    secondary: '#F59E0B',
-    softBg: '#EEF2FF',
-    border: '#CBD5E1',
-    badgeText: '#3730A3',
-  },
-  terracotta: {
-    id: 'terracotta',
-    nameKm: 'ទឹកក្រូចដីឥដ្ឋ',
-    nameEn: 'Warm Terracotta',
-    primary: '#B45309',
-    primaryDark: '#92400E',
-    secondary: '#0F766E',
-    softBg: '#FFFBEB',
-    border: '#D6D3D1',
-    badgeText: '#B45309',
   },
   charcoal: {
     id: 'charcoal',
@@ -170,7 +170,7 @@ export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
     nameEn: 'Modern Charcoal',
     primary: '#1E293B',
     primaryDark: '#0F172A',
-    secondary: '#10B981',
+    secondary: '#3B82F6',
     softBg: '#F8FAFC',
     border: '#CBD5E1',
     badgeText: '#1E293B',

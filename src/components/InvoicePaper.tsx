@@ -28,7 +28,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
   template,
   paperRef,
 }) => {
-  const theme = TEMPLATE_THEMES[template.themeId] ?? TEMPLATE_THEMES.emerald
+  const theme = TEMPLATE_THEMES[template.themeId] ?? TEMPLATE_THEMES.blue
   const paper = PAPER_SIZES[template.paperSize] ?? PAPER_SIZES.A4
   const totals = calculateDocTotals(doc)
   const isQuotation = doc.type === 'quotation'
