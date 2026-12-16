@@ -1,172 +1,82 @@
-import type { AppData, BusinessProfile, Customer, InvoiceDoc, TemplateConfig } from '../types/invoice'
+import type {
+  AppData,
+  BusinessProfile,
+  TemplateConfig,
+} from '../types/invoice'
 
-const STORAGE_KEY = 'khmer_invoice_app_data_v1'
+const STORAGE_KEY = 'khmerbill_pro_data_v3'
+const LEGACY_KEYS = ['khmer_invoice_app_data_v1', 'khmerbill_pro_data_v2']
 
 export const DEFAULT_BUSINESS: BusinessProfile = {
-  name: 'លក់បន្លែ ផ្សាបឹងកុក',
-  businessType: 'បោះដុំ និងលក់រាយ បន្លែ សាច់ និងគ្រឿងទេសស្រស់ៗ',
-  address: 'សង្កាត់បឹងកុក ក្រុងកំពង់ចាម ខេត្តកំពង់ចាម',
+  name: '',
+  businessType: '',
+  address: '',
   ownerName: '',
-  phone: '012 345 678 / 096 789 012',
+  phone: '',
   logoDataUrl: '',
   qrDataUrl: '',
-  qrLabel: 'ស្កេនទូទាត់ប្រាក់ / Scan to Pay',
-  footerEn: 'Thank you for support !',
-  footerKm: 'សូមអរគុណចំពោះការគាំទ្រ !',
+  qrLabel: '',
+  footerEn: 'Thank you for your business!',
+  footerKm: 'សូមអរគុណចំពោះការគាំទ្រ!',
   defaultCurrency: 'KHR',
   exchangeRate: 4100,
-  invoicePrefix: 'PN-',
-  nextInvoiceNumber: 24,
+  invoicePrefix: 'INV-',
+  nextInvoiceNumber: 1,
   quotationPrefix: 'QT-',
-  nextQuotationNumber: 2,
-  defaultDeliveryFee: 5000,
-  quickUnits: ['គីឡូក្រាម', 'កញ្ចប់', 'កេស', 'ដប', 'គ្រាប់', 'ដើម', 'ឈុត', 'ប្រអប់', 'គីឡូ'],
+  nextQuotationNumber: 1,
+  productCodePrefix: 'P-',
+  nextProductCodeNumber: 1,
+  defaultDeliveryFee: 0,
+  quickUnits: ['កេស', 'ប្រអប់', 'ដប', 'កញ្ចប់', 'គីឡូក្រាម', 'ឈុត', 'ដើម', 'គ្រាប់'],
 }
 
 export const DEFAULT_TEMPLATE: TemplateConfig = {
-  themeId: 'rose',
-  fontStyle: 'classic',
+  themeId: 'emerald',
+  paperSize: 'A4',
+  fontStyle: 'modern',
   showBusinessType: true,
   showOwnerPhone: true,
   showCustomerAddress: true,
   showLogo: true,
   showQrCode: true,
-  showDualCurrency: false,
+  showItemImage: true,
+  showItemCode: true,
+  showDualCurrency: true,
   showPaidStamp: true,
-  minTableRows: 10,
+  showSignatures: true,
 }
 
-export function createSeedData(): AppData {
-  const now = new Date().toISOString()
-
-  const customers: Customer[] = [
-    {
-      id: 'cust_englon',
-      name: 'អេងលន់',
-      phone: '012 889 900',
-      address: 'ក្រុងកំពង់ចាម',
-      note: 'អតិថិជនប្រចាំ បញ្ជាទិញរៀងរាល់ព្រឹក',
-      createdAt: now,
-    },
-    {
-      id: 'cust_dara',
-      name: 'សុខ ដារ៉ា',
-      phone: '096 445 566',
-      address: 'ផ្សារធំ កំពង់ចាម',
-      note: 'ទូទាត់តាម ABA',
-      createdAt: now,
-    },
-    {
-      id: 'cust_mlis',
-      name: 'ភោជនីយដ្ឋាន ម្លិះ',
-      phone: '017 223 344',
-      address: 'មាត់ទន្លេ ក្រុងកំពង់ចាម',
-      note: 'ត្រូវការសម្រង់តម្លៃរៀងរាល់សប្តាហ៍',
-      createdAt: now,
-    },
-  ]
-
-  const documents: InvoiceDoc[] = [
-    {
-      id: 'doc_pn0023',
-      type: 'invoice',
-      number: 'PN-0023',
-      date: '2026-08-06',
-      customerId: 'cust_englon',
-      customerName: 'អេងលន់',
-      customerPhone: '012 889 900',
-      customerAddress: '',
-      currency: 'KHR',
-      exchangeRate: 4100,
-      items: [
-        { id: 'item_1', name: 'សាច់ជ្រូកបីជាន់', qty: 15, unit: 'គីឡូក្រាម', unitPrice: 17500 },
-        { id: 'item_2', name: 'សាច់គោ', qty: 25, unit: 'គីឡូក្រាម', unitPrice: 39500 },
-        { id: 'item_3', name: 'ព្រុយត្រីសាលមុន', qty: 10, unit: 'កញ្ចប់', unitPrice: 19000 },
-        { id: 'item_4', name: 'ហ្គាស', qty: 40, unit: '', unitPrice: 1500 },
-      ],
-      discountType: 'amount',
-      discountValue: 0,
-      deliveryFee: 5000,
-      status: 'unpaid',
-      notes: '',
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'doc_pn0022',
-      type: 'invoice',
-      number: 'PN-0022',
-      date: '2026-08-05',
-      customerId: 'cust_dara',
-      customerName: 'សុខ ដារ៉ា',
-      customerPhone: '096 445 566',
-      customerAddress: 'ផ្សារធំ កំពង់ចាម',
-      currency: 'USD',
-      exchangeRate: 4100,
-      items: [
-        { id: 'item_5', name: 'បង្គាស្រស់លេខ១', qty: 8, unit: 'គីឡូក្រាម', unitPrice: 12.5 },
-        { id: 'item_6', name: 'មឹកស្រស់', qty: 5, unit: 'គីឡូក្រាម', unitPrice: 9.0 },
-        { id: 'item_7', name: 'បន្លែចម្រុះ', qty: 3, unit: 'កេស', unitPrice: 15.0 },
-      ],
-      discountType: 'percent',
-      discountValue: 5,
-      deliveryFee: 2.0,
-      status: 'paid',
-      notes: 'ទូទាត់រួចតាម ABA',
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: 'doc_qt0001',
-      type: 'quotation',
-      number: 'QT-0001',
-      date: '2026-08-06',
-      customerId: 'cust_mlis',
-      customerName: 'ភោជនីយដ្ឋាន ម្លិះ',
-      customerPhone: '017 223 344',
-      customerAddress: 'មាត់ទន្លេ ក្រុងកំពង់ចាម',
-      currency: 'KHR',
-      exchangeRate: 4100,
-      items: [
-        { id: 'item_8', name: 'សាច់គោស្រួយ', qty: 20, unit: 'គីឡូក្រាម', unitPrice: 42000 },
-        { id: 'item_9', name: 'ឆ្អឹងជំនីជ្រូក', qty: 15, unit: 'គីឡូក្រាម', unitPrice: 22000 },
-        { id: 'item_10', name: 'ស្ពៃក្តោប និងការ៉ុត', qty: 30, unit: 'គីឡូក្រាម', unitPrice: 4500 },
-      ],
-      discountType: 'amount',
-      discountValue: 25000,
-      deliveryFee: 0,
-      status: 'unpaid',
-      notes: 'តម្លៃមានសុពលភាព ៧ ថ្ងៃ',
-      createdAt: now,
-      updatedAt: now,
-    },
-  ]
-
+export function createEmptyData(): AppData {
   return {
-    version: 1,
+    version: 3,
     business: { ...DEFAULT_BUSINESS },
     template: { ...DEFAULT_TEMPLATE },
-    customers,
-    documents,
+    products: [],
+    customers: [],
+    documents: [],
   }
 }
 
 export function loadAppData(): AppData {
   try {
+    for (const oldKey of LEGACY_KEYS) {
+      localStorage.removeItem(oldKey)
+    }
     const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return createSeedData()
+    if (!raw) return createEmptyData()
     const parsed = JSON.parse(raw) as Partial<AppData>
-    if (!parsed || typeof parsed !== 'object') return createSeedData()
+    if (!parsed || typeof parsed !== 'object') return createEmptyData()
 
     return {
-      version: 1,
+      version: 3,
       business: { ...DEFAULT_BUSINESS, ...(parsed.business || {}) },
       template: { ...DEFAULT_TEMPLATE, ...(parsed.template || {}) },
+      products: Array.isArray(parsed.products) ? parsed.products : [],
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
     }
   } catch {
-    return createSeedData()
+    return createEmptyData()
   }
 }
 
@@ -178,8 +88,8 @@ export function saveAppData(data: AppData): void {
   }
 }
 
-/** Compress uploaded logo or QR image before saving to localStorage */
-export function compressImageFile(file: File, maxSize = 420): Promise<string> {
+/** Compress uploaded logo, QR, or product photo cleanly for fast offline storage */
+export function compressImageFile(file: File, maxSize = 360, quality = 0.85): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onerror = () => reject(new Error('Failed to read image'))
@@ -206,7 +116,8 @@ export function compressImageFile(file: File, maxSize = 420): Promise<string> {
           return
         }
         ctx.drawImage(img, 0, 0, width, height)
-        resolve(canvas.toDataURL('image/png', 0.9))
+        const mime = file.type === 'image/png' ? 'image/png' : 'image/jpeg'
+        resolve(canvas.toDataURL(mime, quality))
       }
       img.src = reader.result as string
     }
@@ -220,7 +131,7 @@ export function exportBackupJson(data: AppData): void {
   const a = document.createElement('a')
   const stamp = new Date().toISOString().slice(0, 10)
   a.href = url
-  a.download = `khmer-invoice-backup-${stamp}.json`
+  a.download = `khmerbill-backup-${stamp}.json`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -231,9 +142,10 @@ export function parseBackupJson(text: string): AppData {
     throw new Error('ទម្រង់ឯកសារ Backup មិនត្រឹមត្រូវទេ')
   }
   return {
-    version: 1,
+    version: 3,
     business: { ...DEFAULT_BUSINESS, ...parsed.business },
     template: { ...DEFAULT_TEMPLATE, ...(parsed.template || {}) },
+    products: Array.isArray(parsed.products) ? parsed.products : [],
     customers: Array.isArray(parsed.customers) ? parsed.customers : [],
     documents: parsed.documents,
   }

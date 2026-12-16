@@ -1,15 +1,20 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import {
-  ChevronLeft,
+  ArrowLeft,
+  Barcode,
+  Camera,
+  Package,
+  PackagePlus,
   Percent,
   Phone,
   Plus,
   Save,
-  Sparkles,
+  Search,
   Trash2,
   Truck,
   UserCheck,
   Users,
+  X,
 } from 'lucide-react'
 import type {
   BusinessProfile,
@@ -20,6 +25,7 @@ import type {
   DocType,
   InvoiceDoc,
   InvoiceItem,
+  Product,
 } from '../types/invoice'
 import {
   calculateDocTotals,
@@ -30,24 +36,20 @@ import {
   getCurrencySymbol,
   todayIsoDate,
 } from '../utils/format'
+import { compressImageFile } from '../utils/storage'
 
 interface DocumentEditorModalProps {
   mode: 'create' | 'edit'
   docType: DocType
   initialDoc?: InvoiceDoc
   presetCustomer?: Customer
+  presetProduct?: Product
   business: BusinessProfile
+  products: Product[]
   customers: Customer[]
-  allDocuments: InvoiceDoc[]
   onClose: () => void
   onSave: (doc: InvoiceDoc, saveNewCustomer: boolean) => void
-}
-
-interface ItemSuggestion {
-  name: string
-  unit: string
-  unitPrice: number
-  currency: Currency
+  onToast: (message: string) => void
 }
 
 export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
@@ -55,11 +57,13 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   docType,
   initialDoc,
   presetCustomer,
+  presetProduct,
   business,
+  products,
   customers,
-  allDocuments,
   onClose,
   onSave,
+  onToast,
 }) => {
   const isEditing = mode === 'edit' && Boolean(initialDoc)
 
@@ -71,7 +75,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   )
   const [date, setDate] = useState<string>(initialDoc?.date ?? todayIsoDate())
   const [currency, setCurrency] = useState<Currency>(
-    initialDoc?.currency ?? business.defaultCurrency
+    initialDoc?.currency ?? presetProduct?.currency ?? business.defaultCurrency
   )
   const [exchangeRate, setExchangeRate] = useState<number>(
     initialDoc?.exchangeRate ?? business.exchangeRate
@@ -90,43 +94,53 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   )
   const [saveNewCustomer, setSaveNewCustomer] = useState<boolean>(!presetCustomer && !initialDoc)
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false)
+  const [showProductPicker, setShowProductPicker] = useState<boolean>(false)
+  const [productSearch, setProductSearch] = useState<string>('')
 
-  const [items, setItems] = useState<InvoiceItem[]>(
-    initialDoc?.items?.length
-      ? initialDoc.items
-      : [{ id: generateId('item'), name: '', qty: 1, unit: business.quickUnits[0] ?? '', unitPrice: 0 }]
-  )
-  const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null)
+  const [items, setItems] = useState<InvoiceItem[]>(() => {
+    if (initialDoc?.items?.length) return initialDoc.items
+    if (presetProduct) {
+      return [
+        {
+          id: generateId('item'),
+          productId: presetProduct.id,
+          code: presetProduct.code,
+          imageDataUrl: presetProduct.imageDataUrl,
+          name: presetProduct.name,
+          qty: 1,
+          unit: presetProduct.unit,
+          unitPrice: presetProduct.unitPrice,
+        },
+      ]
+    }
+    return [
+      {
+        id: generateId('item'),
+        code: formatDocNumber(business.productCodePrefix, business.nextProductCodeNumber, 3),
+        name: '',
+        qty: 1,
+        unit: business.quickUnits[0] ?? '',
+        unitPrice: 0,
+      },
+    ]
+  })
 
   const [discountType, setDiscountType] = useState<DiscountType>(
     initialDoc?.discountType ?? 'amount'
   )
   const [discountValue, setDiscountValue] = useState<number>(initialDoc?.discountValue ?? 0)
   const [deliveryFee, setDeliveryFee] = useState<number>(
-    initialDoc?.deliveryFee ?? (docType === 'invoice' ? business.defaultDeliveryFee : 0)
+    initialDoc?.deliveryFee ??
+      (docType === 'invoice' && (presetProduct?.currency ?? business.defaultCurrency) === business.defaultCurrency
+        ? business.defaultDeliveryFee
+        : 0)
   )
   const [status, setStatus] = useState<DocStatus>(initialDoc?.status ?? 'unpaid')
   const [notes, setNotes] = useState<string>(initialDoc?.notes ?? '')
   const [errorMsg, setErrorMsg] = useState<string>('')
 
-  // Build unique historical item suggestions for fast re-entry
-  const itemSuggestions = useMemo<ItemSuggestion[]>(() => {
-    const map = new Map<string, ItemSuggestion>()
-    for (const d of allDocuments) {
-      for (const it of d.items) {
-        const key = it.name.trim().toLowerCase()
-        if (key && !map.has(key)) {
-          map.set(key, {
-            name: it.name.trim(),
-            unit: it.unit,
-            unitPrice: it.unitPrice,
-            currency: d.currency,
-          })
-        }
-      }
-    }
-    return Array.from(map.values())
-  }, [allDocuments])
+  const uploadTargetIdxRef = useRef<number | null>(null)
+  const itemFileInputRef = useRef<HTMLInputElement>(null)
 
   const totals = calculateDocTotals({
     items,
@@ -136,18 +150,24 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     currency,
     exchangeRate,
   })
-
   const sym = getCurrencySymbol(currency)
+
+  const filteredCatalog = useMemo(() => {
+    const q = productSearch.trim().toLowerCase()
+    if (!q) return products
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.code.toLowerCase().includes(q) ||
+        (p.category || '').toLowerCase().includes(q)
+    )
+  }, [products, productSearch])
 
   const handleSwitchCurrency = (nextCurrency: Currency) => {
     if (nextCurrency === currency) return
     setCurrency(nextCurrency)
     if (!isEditing && deliveryFee === business.defaultDeliveryFee && business.defaultDeliveryFee > 0) {
-      if (nextCurrency === business.defaultCurrency) {
-        setDeliveryFee(business.defaultDeliveryFee)
-      } else {
-        setDeliveryFee(0)
-      }
+      setDeliveryFee(nextCurrency === business.defaultCurrency ? business.defaultDeliveryFee : 0)
     }
   }
 
@@ -164,27 +184,66 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     setItems((prev) => prev.map((it, idx) => (idx === index ? { ...it, ...patch } : it)))
   }
 
-  const addItem = () => {
+  const addEmptyItem = () => {
     setItems((prev) => [
       ...prev,
-      { id: generateId('item'), name: '', qty: 1, unit: '', unitPrice: 0 },
+      {
+        id: generateId('item'),
+        code: `${business.productCodePrefix}${String(business.nextProductCodeNumber + prev.length).padStart(3, '0')}`,
+        name: '',
+        qty: 1,
+        unit: '',
+        unitPrice: 0,
+      },
     ])
+  }
+
+  const addProductFromCatalog = (p: Product) => {
+    let convertedPrice = p.unitPrice
+    if (p.currency !== currency && exchangeRate > 0) {
+      convertedPrice =
+        currency === 'KHR'
+          ? Math.round((p.unitPrice * exchangeRate) / 100) * 100
+          : Number((p.unitPrice / exchangeRate).toFixed(2))
+    }
+    const newItem: InvoiceItem = {
+      id: generateId('item'),
+      productId: p.id,
+      code: p.code,
+      imageDataUrl: p.imageDataUrl,
+      name: p.name,
+      qty: 1,
+      unit: p.unit,
+      unitPrice: convertedPrice,
+    }
+    setItems((prev) => {
+      // Replace first empty placeholder row if user hasn't typed anything yet
+      if (prev.length === 1 && !prev[0].name.trim() && prev[0].unitPrice === 0) {
+        return [newItem]
+      }
+      return [...prev, newItem]
+    })
+    onToast(`បានបន្ថែម [${p.code}] ${p.name}`)
   }
 
   const removeItem = (index: number) => {
     setItems((prev) => (prev.length > 1 ? prev.filter((_, idx) => idx !== index) : prev))
   }
 
-  const applySuggestion = (index: number, s: ItemSuggestion) => {
-    let price = s.unitPrice
-    if (s.currency !== currency && exchangeRate > 0) {
-      price =
-        currency === 'KHR'
-          ? Math.round((s.unitPrice * exchangeRate) / 100) * 100
-          : Number((s.unitPrice / exchangeRate).toFixed(2))
+  const triggerItemPhotoUpload = (idx: number) => {
+    uploadTargetIdxRef.current = idx
+    itemFileInputRef.current?.click()
+  }
+
+  const handleItemPhotoSelected = async (file: File | undefined) => {
+    const idx = uploadTargetIdxRef.current
+    if (!file || idx === null) return
+    try {
+      const compressed = await compressImageFile(file, 300, 0.85)
+      updateItem(idx, { imageDataUrl: compressed })
+    } catch {
+      onToast('មិនអាចបញ្ចូលរូបភាពទំនិញបានទេ')
     }
-    updateItem(index, { name: s.name, unit: s.unit, unitPrice: price })
-    setActiveItemIndex(null)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -214,6 +273,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
       exchangeRate: exchangeRate > 0 ? exchangeRate : business.exchangeRate,
       items: validItems.map((it) => ({
         ...it,
+        code: it.code.trim().toUpperCase(),
         name: it.name.trim(),
         qty: Math.max(0, Number(it.qty) || 0),
         unit: it.unit.trim(),
@@ -238,77 +298,91 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#09090B]">
-      {/* Sticky Editor Header */}
-      <header className="flex items-center justify-between border-b border-white/10 bg-[#0F0F13]/95 px-4 py-3 backdrop-blur-xl">
-        <button
-          type="button"
-          onClick={onClose}
-          className="glass-btn flex h-10 w-10 items-center justify-center rounded-full text-white"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#F2F5F7]">
+      {/* Hidden shared file input for line-item product photos */}
+      <input
+        ref={itemFileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          void handleItemPhotoSelected(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
 
-        <div className="text-center">
-          <h2 className="text-[16px] font-semibold text-white">
-            {isEditing
-              ? docType === 'quotation'
-                ? 'កែសម្រួលសម្រង់តម្លៃ'
-                : 'កែសម្រួលវិក្កយបត្រ'
-              : docType === 'quotation'
-                ? 'បង្កើតសម្រង់តម្លៃថ្មី'
-                : 'បង្កើតវិក្កយបត្រថ្មី'}
-          </h2>
-          <p className="text-[11px] text-zinc-400">{number}</p>
+      {/* Sticky Light Header */}
+      <header className="border-b border-slate-200 bg-white px-4 py-3 shadow-2xs">
+        <div className="mx-auto flex max-w-2xl items-center justify-between">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+
+          <div className="text-center">
+            <h2 className="text-[15.5px] font-bold text-slate-900">
+              {isEditing
+                ? docType === 'quotation'
+                  ? 'កែសម្រួលសម្រង់តម្លៃ'
+                  : 'កែសម្រួលវិក្កយបត្រ'
+                : docType === 'quotation'
+                  ? 'បង្កើតសម្រង់តម្លៃថ្មី'
+                  : 'បង្កើតវិក្កយបត្រថ្មី'}
+            </h2>
+            <p className="font-sku text-[11px] font-semibold text-teal-700">{number}</p>
+          </div>
+
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className="flex items-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2 text-[13px] font-semibold text-white shadow-xs transition hover:bg-teal-800"
+          >
+            <Save className="h-4 w-4" />
+            <span>រក្សាទុក</span>
+          </button>
         </div>
-
-        <button
-          type="button"
-          onClick={handleSubmit}
-          className="flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-lg shadow-rose-900/40 transition hover:bg-rose-500 active:scale-95"
-        >
-          <Save className="h-4 w-4" />
-          <span>រក្សាទុក</span>
-        </button>
       </header>
 
-      {/* Scrollable Form Body */}
+      {/* Form Content */}
       <form
         onSubmit={handleSubmit}
-        className="mx-auto w-full max-w-[560px] flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-36"
+        className="mx-auto w-full max-w-2xl flex-1 space-y-4 overflow-y-auto px-4 pt-4 pb-36"
       >
         {errorMsg && (
-          <div className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3.5 py-2.5 text-[13px] text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[13px] font-medium text-rose-700">
             {errorMsg}
           </div>
         )}
 
-        {/* Section 1: Document Number, Date & Currency */}
-        <section className="rounded-2xl border border-white/10 bg-[#141418] p-4">
-          <h3 className="mb-3 text-[13px] font-semibold text-zinc-300">
-            ព័ត៌មានឯកសារ និងរូបិយប័ណ្ណ
+        {/* Section 1: Number, Date & Currency */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <h3 className="mb-3 text-[13px] font-bold text-slate-800">
+            ១. ព័ត៌មានឯកសារ និងរូបិយប័ណ្ណ
           </h3>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-[11.5px] text-zinc-400">
-                {docType === 'quotation' ? 'លេខសម្រង់តម្លៃ' : 'លេខវិក្កយបត្រ (Invoice No)'}
+              <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+                {docType === 'quotation' ? 'លេខសម្រង់តម្លៃ' : 'លេខវិក្កយបត្រ'}
               </label>
               <input
                 type="text"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-[14px] font-medium text-white outline-none focus:border-rose-500"
+                className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-[11.5px] text-zinc-400">កាលបរិច្ឆេទ (Date)</label>
+              <label className="mb-1 block text-[11.5px] font-medium text-slate-600">កាលបរិច្ឆេទ</label>
               <input
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-[14px] text-white outline-none focus:border-rose-500"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
               />
             </div>
           </div>
@@ -317,10 +391,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
             <button
               type="button"
               onClick={() => handleSwitchCurrency('KHR')}
-              className={`rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition ${
+              className={`rounded-xl border py-2.5 text-[13px] font-bold transition ${
                 currency === 'KHR'
-                  ? 'border-rose-500 bg-rose-600/20 text-rose-200'
-                  : 'border-white/10 bg-[#1C1C22] text-zinc-400'
+                  ? 'border-teal-700 bg-teal-50 text-teal-900 ring-1 ring-teal-700'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
               }`}
             >
               ៛ ប្រាក់រៀល (KHR)
@@ -328,65 +402,63 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
             <button
               type="button"
               onClick={() => handleSwitchCurrency('USD')}
-              className={`rounded-xl border px-3 py-2.5 text-[13px] font-semibold transition ${
+              className={`rounded-xl border py-2.5 text-[13px] font-bold transition ${
                 currency === 'USD'
-                  ? 'border-emerald-500 bg-emerald-600/20 text-emerald-200'
-                  : 'border-white/10 bg-[#1C1C22] text-zinc-400'
+                  ? 'border-amber-600 bg-amber-50 text-amber-900 ring-1 ring-amber-600'
+                  : 'border-slate-200 bg-slate-50 text-slate-600'
               }`}
             >
               $ ដុល្លារ (USD)
             </button>
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-xl bg-white/5 px-3 py-2 text-[12px]">
-            <span className="text-zinc-400">អត្រាប្តូរប្រាក់ (1$ =)</span>
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-[12px] ring-1 ring-slate-200/70">
+            <span className="font-medium text-slate-600">អត្រាប្តូរប្រាក់ (1$ =)</span>
             <div className="flex items-center gap-1.5">
               <input
                 type="number"
                 value={exchangeRate}
                 onChange={(e) => setExchangeRate(Number(e.target.value) || 4100)}
-                className="w-24 rounded-lg border border-white/10 bg-[#1C1C22] px-2 py-1 text-right text-[13px] font-medium text-white outline-none focus:border-rose-500"
+                className="w-24 rounded-lg border border-slate-200 bg-white px-2 py-1 text-right text-[13px] font-semibold text-slate-900 outline-none focus:border-teal-600"
               />
-              <span className="text-zinc-300">៛</span>
+              <span className="font-semibold text-slate-700">៛</span>
             </div>
           </div>
         </section>
 
-        {/* Section 2: Customer Information */}
-        <section className="rounded-2xl border border-white/10 bg-[#141418] p-4">
+        {/* Section 2: Customer */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold text-zinc-300">
-              ព័ត៌មានអតិថិជន (Customer)
-            </h3>
+            <h3 className="text-[13px] font-bold text-slate-800">២. ព័ត៌មានអតិថិជន</h3>
             {customers.length > 0 && (
               <button
                 type="button"
                 onClick={() => setShowCustomerPicker((v) => !v)}
-                className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[12px] font-medium text-rose-200 transition hover:bg-white/15"
+                className="flex items-center gap-1.5 rounded-lg bg-teal-50 px-2.5 py-1.5 text-[12px] font-semibold text-teal-800 ring-1 ring-teal-200/80 hover:bg-teal-100"
               >
                 <Users className="h-3.5 w-3.5" />
-                <span>ជ្រើសរើសអតិថិជន ({customers.length})</span>
+                <span>ជ្រើសពីបញ្ជី ({customers.length})</span>
               </button>
             )}
           </div>
 
           {showCustomerPicker && (
-            <div className="mb-3 max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-white/10 bg-[#1B1B21] p-2">
+            <div className="mb-3 max-h-44 space-y-1.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-2">
               {customers.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onClick={() => handleSelectCustomer(c)}
-                  className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition hover:bg-white/10"
+                  className="flex w-full items-center justify-between rounded-lg bg-white px-3 py-2 text-left shadow-2xs ring-1 ring-slate-200/60 transition hover:bg-teal-50"
                 >
                   <div>
-                    <div className="text-[13px] font-semibold text-white">{c.name}</div>
-                    <div className="text-[11.5px] text-zinc-400">
+                    <div className="text-[13px] font-semibold text-slate-900">{c.name}</div>
+                    <div className="text-[11.5px] text-slate-500">
                       {c.phone || 'គ្មានលេខទូរស័ព្ទ'}
                       {c.address ? ` • ${c.address}` : ''}
                     </div>
                   </div>
-                  <UserCheck className="h-4 w-4 text-rose-400" />
+                  <UserCheck className="h-4 w-4 text-teal-700" />
                 </button>
               ))}
             </div>
@@ -394,100 +466,169 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
 
           <div className="space-y-3">
             <div>
-              <label className="mb-1 block text-[11.5px] text-zinc-400">
-                ឈ្មោះអតិថិជន (Customer Name) *
+              <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+                ឈ្មោះអតិថិជន *
               </label>
               <input
                 type="text"
-                placeholder="ឧ. អេងលន់ ឬ ហាង..."
+                placeholder="ឧ. អ្នកស្រី ចិន្តា ឬ ឈ្មោះហាង..."
                 value={customerName}
                 onChange={(e) => {
                   setCustomerName(e.target.value)
                   setCustomerId(undefined)
                 }}
-                className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-[14px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 flex items-center gap-1 text-[11.5px] text-zinc-400">
-                  <Phone className="h-3 w-3" />
-                  <span>លេខទូរស័ព្ទអតិថិជន (Phone)</span>
+                <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
+                  <Phone className="h-3 w-3 text-teal-700" />
+                  <span>លេខទូរស័ព្ទអតិថិជន</span>
                 </label>
                 <input
                   type="tel"
-                  placeholder="012 888 999"
+                  placeholder="012 778 899"
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-[14px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11.5px] text-zinc-400">
+                <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
                   ទីតាំងអតិថិជន (ស្រេចចិត្ត)
                 </label>
                 <input
                   type="text"
-                  placeholder="ភ្នំពេញ / កំពង់ចាម..."
+                  placeholder="ភ្នំពេញ / ខេត្ត..."
                   value={customerAddress}
                   onChange={(e) => setCustomerAddress(e.target.value)}
-                  className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-[14px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
                 />
               </div>
             </div>
 
             {!customerId && (
-              <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-[12px] text-zinc-300">
+              <label className="flex cursor-pointer items-center gap-2 pt-0.5 text-[12px] text-slate-600">
                 <input
                   type="checkbox"
                   checked={saveNewCustomer}
                   onChange={(e) => setSaveNewCustomer(e.target.checked)}
-                  className="h-4 w-4 accent-rose-500"
+                  className="h-4 w-4 accent-teal-700"
                 />
-                <span>រក្សាទុកអតិថិជននេះចូលបញ្ជីអតិថិជនដោយស្វ័យប្រវត្តិ</span>
+                <span>រក្សាទុកអតិថិជនថ្មីចូលក្នុងបញ្ជីអតិថិជនអូតូ</span>
               </label>
             )}
           </div>
         </section>
 
-        {/* Section 3: Line Items */}
-        <section className="rounded-2xl border border-white/10 bg-[#141418] p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-[13px] font-semibold text-zinc-300">
-              បញ្ជីទំនិញ ({items.length} មុខ)
-            </h3>
-            <span className="text-[12px] text-zinc-400">
-              សរុប: {formatMoney(totals.subtotal, currency)}
-            </span>
+        {/* Section 3: Line Items with Photo & Item Code (SKU) */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-[13px] font-bold text-slate-800">
+                ៣. បញ្ជីទំនិញ រូបភាព និងលេខកូដអីវ៉ាន់ ({items.length})
+              </h3>
+              <p className="text-[11px] text-slate-500">
+                សរុបរង: {formatMoney(totals.subtotal, currency)}
+              </p>
+            </div>
+
+            {products.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowProductPicker((v) => !v)}
+                className="flex items-center gap-1.5 rounded-lg bg-amber-50 px-3 py-1.5 text-[12px] font-semibold text-amber-800 ring-1 ring-amber-200/80 hover:bg-amber-100"
+              >
+                <PackagePlus className="h-3.5 w-3.5" />
+                <span>ជ្រើសពីស្តុកទំនិញ ({products.length})</span>
+              </button>
+            )}
           </div>
 
+          {/* Product Catalog Quick Picker */}
+          {showProductPicker && (
+            <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/40 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[12px] font-bold text-amber-900">
+                  ចុចលើទំនិញដើម្បីបញ្ចូលក្នុងវិក្កយបត្រ (ភ្ជាប់រូបភាព & កូដអូតូ)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowProductPicker(false)}
+                  className="rounded-full p-1 text-slate-500 hover:bg-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="relative mb-2">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={productSearch}
+                  onChange={(e) => setProductSearch(e.target.value)}
+                  placeholder="ស្វែងរកតាមកូដ ឬឈ្មោះទំនិញ..."
+                  className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-[12.5px] text-slate-900 outline-none focus:border-teal-600"
+                />
+              </div>
+
+              <div className="max-h-52 space-y-1.5 overflow-y-auto">
+                {filteredCatalog.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addProductFromCatalog(p)}
+                    className="flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:ring-teal-500"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                      {p.imageDataUrl ? (
+                        <img src={p.imageDataUrl} alt={p.name} className="h-full w-full object-cover" />
+                      ) : (
+                        <Package className="h-5 w-5 text-slate-300" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-sku rounded bg-teal-50 px-1.5 py-0.5 text-[10px] font-bold text-teal-800">
+                          {p.code}
+                        </span>
+                        <span className="truncate text-[13px] font-semibold text-slate-900">
+                          {p.name}
+                        </span>
+                      </div>
+                      <div className="mt-0.5 text-[11.5px] font-semibold text-teal-700 tabular-nums">
+                        {formatMoney(p.unitPrice, p.currency)}
+                        {p.unit ? ` / ${p.unit}` : ''}
+                      </div>
+                    </div>
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                      <Plus className="h-4 w-4" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Line Items Cards */}
           <div className="space-y-3">
             {items.map((item, idx) => {
               const rowTotal = calculateItemAmount(item)
-              const filteredSuggestions =
-                activeItemIndex === idx
-                  ? itemSuggestions
-                      .filter((s) =>
-                        !item.name.trim()
-                          ? true
-                          : s.name.toLowerCase().includes(item.name.trim().toLowerCase())
-                      )
-                      .slice(0, 5)
-                  : []
-
               return (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-white/10 bg-[#1B1B21] p-3"
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 p-3"
                 >
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold text-zinc-300">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="rounded-md bg-teal-700 px-2 py-0.5 text-[11px] font-bold text-white">
                       ទំនិញ #{idx + 1}
                     </span>
+
                     <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-semibold text-rose-300 tabular-nums">
+                      <span className="text-[13.5px] font-bold text-teal-800 tabular-nums">
                         {formatMoney(rowTotal, currency)}
                       </span>
                       {items.length > 1 && (
@@ -495,7 +636,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                           type="button"
                           onClick={() => removeItem(idx)}
                           aria-label="លុបទំនិញ"
-                          className="rounded-lg p-1 text-zinc-400 transition hover:bg-rose-500/20 hover:text-rose-400"
+                          className="rounded-lg p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
@@ -503,46 +644,68 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Item Name */}
-                  <div className="relative mb-2">
-                    <input
-                      type="text"
-                      placeholder="ឈ្មោះ និងបរិយាយទំនិញ (ឧ. សាច់ជ្រូកបីជាន់)"
-                      value={item.name}
-                      onFocus={() => setActiveItemIndex(idx)}
-                      onBlur={() => setTimeout(() => setActiveItemIndex(null), 160)}
-                      onChange={(e) => updateItem(idx, { name: e.target.value })}
-                      className="w-full rounded-xl border border-white/10 bg-[#121216] px-3 py-2 text-[14px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
-                    />
+                  {/* Photo Thumbnail + Item Code + Item Name */}
+                  <div className="mb-2.5 flex items-start gap-2.5">
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => triggerItemPhotoUpload(idx)}
+                        title="បញ្ចូល / ប្តូររូបភាពទំនិញ"
+                        className="group flex h-16 w-16 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white text-slate-400 transition hover:border-teal-600 hover:text-teal-700"
+                      >
+                        {item.imageDataUrl ? (
+                          <img
+                            src={item.imageDataUrl}
+                            alt={item.name || 'Item'}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <>
+                            <Camera className="h-5 w-5" />
+                            <span className="mt-0.5 text-[9px] font-semibold">រូបភាព</span>
+                          </>
+                        )}
+                      </button>
+                      {item.imageDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => updateItem(idx, { imageDataUrl: undefined })}
+                          aria-label="លុបរូបភាព"
+                          className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      )}
+                    </div>
 
-                    {/* Quick historical item autocomplete */}
-                    {filteredSuggestions.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5">
-                        {filteredSuggestions.map((s) => (
-                          <button
-                            key={s.name}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault()
-                              applySuggestion(idx, s)
-                            }}
-                            className="flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11.5px] text-rose-200 hover:bg-rose-500/20"
-                          >
-                            <Sparkles className="h-3 w-3" />
-                            <span>{s.name}</span>
-                            <span className="text-zinc-400">
-                              ({formatMoney(s.unitPrice, s.currency)})
-                            </span>
-                          </button>
-                        ))}
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="relative">
+                        <Barcode className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="text"
+                          placeholder="លេខកូដអីវ៉ាន់ (ឧ. SP-101)"
+                          value={item.code}
+                          onChange={(e) => updateItem(idx, { code: e.target.value })}
+                          className="font-sku w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-[12.5px] font-semibold text-teal-800 uppercase placeholder-slate-400 outline-none focus:border-teal-600"
+                        />
                       </div>
-                    )}
+
+                      <input
+                        type="text"
+                        placeholder="ឈ្មោះ និងបរិយាយទំនិញ *"
+                        value={item.name}
+                        onChange={(e) => updateItem(idx, { name: e.target.value })}
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
+                      />
+                    </div>
                   </div>
 
                   {/* Qty, Unit, Unit Price */}
                   <div className="grid grid-cols-12 gap-2">
                     <div className="col-span-3">
-                      <label className="mb-1 block text-[10.5px] text-zinc-400">ចំនួន (Qty)</label>
+                      <label className="mb-1 block text-[10.5px] font-medium text-slate-500">
+                        ចំនួន
+                      </label>
                       <input
                         type="number"
                         step="any"
@@ -551,23 +714,25 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         onChange={(e) =>
                           updateItem(idx, { qty: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full rounded-lg border border-white/10 bg-[#121216] px-2.5 py-2 text-[13.5px] text-white outline-none focus:border-rose-500"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-teal-600"
                       />
                     </div>
 
                     <div className="col-span-4">
-                      <label className="mb-1 block text-[10.5px] text-zinc-400">ឯកតា (Unit)</label>
+                      <label className="mb-1 block text-[10.5px] font-medium text-slate-500">
+                        ឯកតា
+                      </label>
                       <input
                         type="text"
-                        placeholder="គីឡូក្រាម"
+                        placeholder="កញ្ចប់ / ដប"
                         value={item.unit}
                         onChange={(e) => updateItem(idx, { unit: e.target.value })}
-                        className="w-full rounded-lg border border-white/10 bg-[#121216] px-2.5 py-2 text-[13.5px] text-white placeholder-zinc-600 outline-none focus:border-rose-500"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600"
                       />
                     </div>
 
                     <div className="col-span-5">
-                      <label className="mb-1 block text-[10.5px] text-zinc-400">
+                      <label className="mb-1 block text-[10.5px] font-medium text-slate-500">
                         តម្លៃ ({sym})
                       </label>
                       <input
@@ -578,7 +743,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         onChange={(e) =>
                           updateItem(idx, { unitPrice: parseFloat(e.target.value) || 0 })
                         }
-                        className="w-full rounded-lg border border-white/10 bg-[#121216] px-2.5 py-2 text-right text-[13.5px] font-medium text-white outline-none focus:border-rose-500"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-right text-[13.5px] font-semibold text-slate-900 outline-none focus:border-teal-600"
                       />
                     </div>
                   </div>
@@ -591,10 +756,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                           key={u}
                           type="button"
                           onClick={() => updateItem(idx, { unit: item.unit === u ? '' : u })}
-                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] transition ${
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
                             item.unit === u
-                              ? 'bg-rose-600 text-white'
-                              : 'bg-white/5 text-zinc-400 hover:bg-white/10'
+                              ? 'bg-teal-700 text-white'
+                              : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
                           }`}
                         >
                           {u}
@@ -609,27 +774,27 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
 
           <button
             type="button"
-            onClick={addItem}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-white/20 bg-white/5 py-3 text-[13.5px] font-medium text-white transition hover:border-rose-400/50 hover:bg-rose-500/10"
+            onClick={addEmptyItem}
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-teal-400 bg-teal-50/50 py-3 text-[13.5px] font-semibold text-teal-800 transition hover:bg-teal-50"
           >
             <Plus className="h-4 w-4" />
-            <span>បន្ថែមទំនិញថ្មី (Add Item)</span>
+            <span>បន្ថែមជួរទំនិញថ្មី</span>
           </button>
         </section>
 
-        {/* Section 4: Discount, Delivery Fee, Status & Notes */}
-        <section className="rounded-2xl border border-white/10 bg-[#141418] p-4 space-y-3">
-          <h3 className="text-[13px] font-semibold text-zinc-300">
-            បញ្ចុះតម្លៃ ថ្លៃដឹកជញ្ជូន និងកំណត់សម្គាល់
+        {/* Section 4: Discount, Delivery, Status & Notes */}
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <h3 className="text-[13px] font-bold text-slate-800">
+            ៤. បញ្ចុះតម្លៃ ថ្លៃដឹកជញ្ជូន និងកំណត់សម្គាល់
           </h3>
 
           <div className="grid grid-cols-12 gap-2.5">
             <div className="col-span-7">
-              <label className="mb-1 flex items-center gap-1 text-[11.5px] text-zinc-400">
-                <Percent className="h-3 w-3" />
+              <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
+                <Percent className="h-3 w-3 text-teal-700" />
                 <span>បញ្ចុះតម្លៃ (Discount)</span>
               </label>
-              <div className="flex overflow-hidden rounded-xl border border-white/10 bg-[#1C1C22]">
+              <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50 focus-within:border-teal-600 focus-within:bg-white">
                 <input
                   type="number"
                   step="any"
@@ -637,16 +802,16 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   placeholder="0"
                   value={discountValue || ''}
                   onChange={(e) => setDiscountValue(parseFloat(e.target.value) || 0)}
-                  className="w-full bg-transparent px-3 py-2.5 text-[14px] text-white outline-none"
+                  className="w-full bg-transparent px-3 py-2.5 text-[14px] text-slate-900 outline-none"
                 />
-                <div className="flex border-l border-white/10">
+                <div className="flex border-l border-slate-200">
                   <button
                     type="button"
                     onClick={() => setDiscountType('amount')}
-                    className={`px-2.5 text-[12px] font-semibold ${
+                    className={`px-2.5 text-[12px] font-bold ${
                       discountType === 'amount'
-                        ? 'bg-rose-600 text-white'
-                        : 'text-zinc-400 hover:text-white'
+                        ? 'bg-teal-700 text-white'
+                        : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     {sym}
@@ -654,10 +819,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setDiscountType('percent')}
-                    className={`px-2.5 text-[12px] font-semibold ${
+                    className={`px-2.5 text-[12px] font-bold ${
                       discountType === 'percent'
-                        ? 'bg-rose-600 text-white'
-                        : 'text-zinc-400 hover:text-white'
+                        ? 'bg-teal-700 text-white'
+                        : 'text-slate-600 hover:bg-slate-100'
                     }`}
                   >
                     %
@@ -667,8 +832,8 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
             </div>
 
             <div className="col-span-5">
-              <label className="mb-1 flex items-center gap-1 text-[11.5px] text-zinc-400">
-                <Truck className="h-3 w-3" />
+              <label className="mb-1 flex items-center gap-1 text-[11.5px] font-medium text-slate-600">
+                <Truck className="h-3 w-3 text-teal-700" />
                 <span>ថ្លៃដឹកជញ្ជូន ({sym})</span>
               </label>
               <input
@@ -678,22 +843,24 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 placeholder="0"
                 value={deliveryFee || ''}
                 onChange={(e) => setDeliveryFee(parseFloat(e.target.value) || 0)}
-                className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2.5 text-right text-[14px] text-white outline-none focus:border-rose-500"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-teal-600 focus:bg-white"
               />
             </div>
           </div>
 
           {docType === 'invoice' && (
             <div>
-              <label className="mb-1 block text-[11.5px] text-zinc-400">ស្ថានភាពទូទាត់</label>
+              <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+                ស្ថានភាពទូទាត់
+              </label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setStatus('unpaid')}
-                  className={`rounded-xl border py-2 text-[13px] font-medium ${
+                  className={`rounded-xl border py-2 text-[13px] font-semibold ${
                     status === 'unpaid'
-                      ? 'border-amber-500/60 bg-amber-500/20 text-amber-200'
-                      : 'border-white/10 bg-[#1C1C22] text-zinc-400'
+                      ? 'border-amber-500 bg-amber-50 text-amber-800'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}
                 >
                   មិនទាន់ទូទាត់ (Unpaid)
@@ -701,10 +868,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setStatus('paid')}
-                  className={`rounded-xl border py-2 text-[13px] font-medium ${
+                  className={`rounded-xl border py-2 text-[13px] font-semibold ${
                     status === 'paid'
-                      ? 'border-emerald-500/60 bg-emerald-500/20 text-emerald-200'
-                      : 'border-white/10 bg-[#1C1C22] text-zinc-400'
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-800'
+                      : 'border-slate-200 bg-slate-50 text-slate-600'
                   }`}
                 >
                   បានទូទាត់ (Paid)
@@ -714,29 +881,29 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           )}
 
           <div>
-            <label className="mb-1 block text-[11.5px] text-zinc-400">
-              កំណត់សម្គាល់ (ស្រេចចិត្ត)
+            <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+              កំណត់សម្គាល់បន្ថែម
             </label>
             <textarea
               rows={2}
-              placeholder="ឧ. ដឹកជូននៅម៉ោង ៤ ល្ងាច ឬ ទូទាត់តាម ABA..."
+              placeholder="ឧ. ដឹកជូននៅម៉ោង ៤ ល្ងាច ឬ លេខគណនី ABA..."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              className="w-full rounded-xl border border-white/10 bg-[#1C1C22] px-3 py-2 text-[13.5px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-teal-600 focus:bg-white"
             />
           </div>
         </section>
       </form>
 
-      {/* Sticky Bottom Grand Total & Save CTA */}
-      <div className="pb-safe fixed right-0 bottom-0 left-0 border-t border-white/10 bg-[#111115]/95 px-4 pt-3 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[560px] items-center justify-between gap-3">
+      {/* Sticky Bottom Summary Bar */}
+      <div className="pb-safe fixed right-0 bottom-0 left-0 border-t border-slate-200 bg-white/95 px-4 pt-3 shadow-[0_-8px_24px_rgba(15,23,42,0.06)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
           <div>
-            <div className="text-[11px] text-zinc-400">សរុបរួម / Grand Total</div>
-            <div className="text-[20px] font-bold text-white tabular-nums">
+            <div className="text-[11px] font-medium text-slate-500">សរុបរួម / Grand Total</div>
+            <div className="text-[19px] font-extrabold text-teal-800 tabular-nums">
               {formatMoney(totals.grandTotal, currency)}
             </div>
-            <div className="text-[11px] text-zinc-400 tabular-nums">
+            <div className="text-[11px] font-medium text-slate-500 tabular-nums">
               ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
             </div>
           </div>
@@ -744,7 +911,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="flex items-center gap-2 rounded-2xl bg-rose-600 px-5 py-3.5 text-[14px] font-semibold text-white shadow-lg shadow-rose-900/40 transition hover:bg-rose-500 active:scale-95"
+            className="flex items-center gap-2 rounded-xl bg-teal-700 px-5 py-3.5 text-[14px] font-semibold text-white shadow-sm transition hover:bg-teal-800 active:scale-[0.98]"
           >
             <Save className="h-4 w-4" />
             <span>រក្សាទុក និងមើល</span>

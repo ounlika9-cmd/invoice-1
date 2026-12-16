@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react'
-import { ClipboardList, FileText, Settings, Users } from 'lucide-react'
+import { FileText, Package, Plus, Receipt, Settings, Users } from 'lucide-react'
 import { CustomersTab } from './components/CustomersTab'
 import { DocumentEditorModal } from './components/DocumentEditorModal'
 import { DocumentsTab } from './components/DocumentsTab'
 import { InvoicePreviewScreen } from './components/InvoicePreviewScreen'
+import { ProductsTab } from './components/ProductsTab'
 import { SettingsTab } from './components/SettingsTab'
 import type {
   AppData,
@@ -12,10 +13,11 @@ import type {
   Customer,
   DocType,
   InvoiceDoc,
+  Product,
   TemplateConfig,
 } from './types/invoice'
 import { formatDocNumber, generateId, todayIsoDate } from './utils/format'
-import { createSeedData, loadAppData, saveAppData } from './utils/storage'
+import { createEmptyData, loadAppData, saveAppData } from './utils/storage'
 
 interface EditorState {
   open: boolean
@@ -23,18 +25,14 @@ interface EditorState {
   docType: DocType
   doc?: InvoiceDoc
   presetCustomer?: Customer
+  presetProduct?: Product
 }
 
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadAppData())
-  const [activeTab, setActiveTab] = useState<AppTab>('invoices')
-
-  // Open the first sample invoice right away on launch so the user sees the Invoice Preview format immediately
-  const [previewDocId, setPreviewDocId] = useState<string | null>(() => {
-    const initial = loadAppData()
-    const firstInv = initial.documents.find((d) => d.type === 'invoice')
-    return firstInv ? firstInv.id : null
-  })
+  const [activeTab, setActiveTab] = useState<AppTab>('documents')
+  const [activeDocType, setActiveDocType] = useState<DocType>('invoice')
+  const [previewDocId, setPreviewDocId] = useState<string | null>(null)
 
   const [editor, setEditor] = useState<EditorState>({
     open: false,
@@ -52,7 +50,7 @@ export default function App() {
     setToast(msg)
     window.setTimeout(() => {
       setToast((prev) => (prev === msg ? null : prev))
-    }, 2800)
+    }, 3000)
   }
 
   const previewDoc = previewDocId
@@ -68,17 +66,10 @@ export default function App() {
 
       let nextBusiness = prev.business
       if (!exists) {
-        if (savedDoc.type === 'quotation') {
-          nextBusiness = {
-            ...prev.business,
-            nextQuotationNumber: prev.business.nextQuotationNumber + 1,
-          }
-        } else {
-          nextBusiness = {
-            ...prev.business,
-            nextInvoiceNumber: prev.business.nextInvoiceNumber + 1,
-          }
-        }
+        nextBusiness =
+          savedDoc.type === 'quotation'
+            ? { ...prev.business, nextQuotationNumber: prev.business.nextQuotationNumber + 1 }
+            : { ...prev.business, nextInvoiceNumber: prev.business.nextInvoiceNumber + 1 }
       }
 
       let nextCustomers = prev.customers
@@ -103,7 +94,8 @@ export default function App() {
     })
 
     setEditor((prev) => ({ ...prev, open: false }))
-    setActiveTab(savedDoc.type === 'quotation' ? 'quotations' : 'invoices')
+    setActiveTab('documents')
+    setActiveDocType(savedDoc.type)
     setPreviewDocId(savedDoc.id)
     showToast(
       savedDoc.type === 'quotation'
@@ -128,7 +120,10 @@ export default function App() {
       documents: prev.documents.map((d) => {
         if (d.id !== docId) return d
         const nextStatus = d.status === 'paid' ? 'unpaid' : 'paid'
-        nextLabel = nextStatus === 'paid' ? 'បានសម្គាល់ថា ទូទាត់រួច (Paid)' : 'បានប្តូរទៅ មិនទាន់ទូទាត់ (Unpaid)'
+        nextLabel =
+          nextStatus === 'paid'
+            ? 'បានសម្គាល់ថា ទូទាត់រួច (Paid)'
+            : 'បានប្តូរទៅ មិនទាន់ទូទាត់ (Unpaid)'
         return { ...d, status: nextStatus, updatedAt: new Date().toISOString() }
       }),
     }))
@@ -159,9 +154,32 @@ export default function App() {
       },
       documents: [newInvoice, ...prev.documents],
     }))
-    setActiveTab('invoices')
+    setActiveTab('documents')
+    setActiveDocType('invoice')
     setPreviewDocId(newInvoice.id)
     showToast(`បានបំប្លែងជាវិក្កយបត្រ ${newNumber} រួចរាល់!`)
+  }
+
+  const handleSaveProduct = (product: Product, isNew: boolean) => {
+    setData((prev) => ({
+      ...prev,
+      business: isNew
+        ? { ...prev.business, nextProductCodeNumber: prev.business.nextProductCodeNumber + 1 }
+        : prev.business,
+      products: isNew
+        ? [product, ...prev.products]
+        : prev.products.map((p) => (p.id === product.id ? product : p)),
+    }))
+    showToast(`បានរក្សាទុកទំនិញ [${product.code}] ${product.name}`)
+  }
+
+  const handleDeleteProduct = (id: string) => {
+    if (!window.confirm('តើអ្នកចង់លុបទំនិញនេះចេញពីស្តុកមែនទេ?')) return
+    setData((prev) => ({
+      ...prev,
+      products: prev.products.filter((p) => p.id !== id),
+    }))
+    showToast('បានលុបទំនិញរួចរាល់')
   }
 
   const handleSaveCustomer = (customer: Customer) => {
@@ -194,126 +212,227 @@ export default function App() {
     setData((prev) => ({ ...prev, template }))
   }
 
-  const handleTabPress = (tab: AppTab) => {
+  const handleSelectTab = (tab: AppTab) => {
     setActiveTab(tab)
     setPreviewDocId(null)
   }
 
-  const navItems: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-    { id: 'customers', label: 'Customers', icon: Users },
-    { id: 'quotations', label: 'Quotations', icon: ClipboardList },
-    { id: 'invoices', label: 'Invoices', icon: FileText },
-    { id: 'settings', label: 'Settings', icon: Settings },
+  const navItems: {
+    id: AppTab
+    labelKm: string
+    icon: React.ComponentType<{ className?: string }>
+  }[] = [
+    { id: 'documents', labelKm: 'វិក្កយបត្រ', icon: FileText },
+    { id: 'products', labelKm: 'ស្តុកទំនិញ', icon: Package },
+    { id: 'customers', labelKm: 'អតិថិជន', icon: Users },
+    { id: 'settings', labelKm: 'ការកំណត់', icon: Settings },
   ]
 
   return (
-    <div className="min-h-dvh bg-[#09090B] text-white">
-      {/* Main Active View */}
-      {previewDoc ? (
-        <InvoicePreviewScreen
-          doc={previewDoc}
-          business={data.business}
-          template={data.template}
-          onBack={() => setPreviewDocId(null)}
-          onEdit={() =>
-            setEditor({
-              open: true,
-              mode: 'edit',
-              docType: previewDoc.type,
-              doc: previewDoc,
-            })
-          }
-          onDelete={() => handleDeleteDoc(previewDoc.id)}
-          onTogglePaid={() => handleTogglePaid(previewDoc.id)}
-          onConvertToInvoice={
-            previewDoc.type === 'quotation'
-              ? () => handleConvertQuotationToInvoice(previewDoc)
-              : undefined
-          }
-          onUpdateTemplate={handleUpdateTemplate}
-          onToast={showToast}
-        />
-      ) : activeTab === 'invoices' ? (
-        <DocumentsTab
-          docType="invoice"
-          documents={data.documents}
-          businessName={data.business.name}
-          onOpenDoc={(doc) => setPreviewDocId(doc.id)}
-          onCreateNew={() =>
-            setEditor({ open: true, mode: 'create', docType: 'invoice' })
-          }
-        />
-      ) : activeTab === 'quotations' ? (
-        <DocumentsTab
-          docType="quotation"
-          documents={data.documents}
-          businessName={data.business.name}
-          onOpenDoc={(doc) => setPreviewDocId(doc.id)}
-          onCreateNew={() =>
-            setEditor({ open: true, mode: 'create', docType: 'quotation' })
-          }
-        />
-      ) : activeTab === 'customers' ? (
-        <CustomersTab
-          customers={data.customers}
-          documents={data.documents}
-          onSaveCustomer={handleSaveCustomer}
-          onDeleteCustomer={handleDeleteCustomer}
-          onCreateInvoiceForCustomer={(customer) =>
-            setEditor({
-              open: true,
-              mode: 'create',
-              docType: 'invoice',
-              presetCustomer: customer,
-            })
-          }
-        />
-      ) : (
-        <SettingsTab
-          data={data}
-          onUpdateBusiness={handleUpdateBusiness}
-          onRestoreData={(restored) => {
-            setData(restored)
-            setPreviewDocId(null)
-          }}
-          onResetSample={() => {
-            const seed = createSeedData()
-            setData(seed)
-            setPreviewDocId(seed.documents[0]?.id ?? null)
-            setActiveTab('invoices')
-            showToast('បានកំណត់ឡើងវិញទៅទិន្នន័យគំរូដើម!')
-          }}
-          onToast={showToast}
-        />
-      )}
+    <div className="flex min-h-dvh bg-[#F2F5F7] text-slate-900">
+      {/* Desktop / Tablet Original Brand Sidebar */}
+      <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
+        <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white shadow-sm">
+            <Receipt className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <div className="truncate text-[16px] font-extrabold tracking-tight text-slate-900">
+              KhmerBill
+            </div>
+            <div className="truncate text-[11px] font-medium text-teal-700">
+              វិក្កយបត្រអាជីវករ
+            </div>
+          </div>
+        </div>
 
-      {/* Floating iOS-style Pill Bottom Navigation Bar matching screenshot */}
+        <div className="p-3">
+          <button
+            type="button"
+            onClick={() =>
+              setEditor({ open: true, mode: 'create', docType: activeDocType })
+            }
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-teal-700 py-3 text-[13.5px] font-bold text-white shadow-sm transition hover:bg-teal-800"
+          >
+            <Plus className="h-4 w-4" />
+            <span>ចេញវិក្កយបត្រថ្មី</span>
+          </button>
+        </div>
+
+        <nav className="flex-1 space-y-1 px-3 py-1">
+          {navItems.map((item) => {
+            const Icon = item.icon
+            const active = activeTab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectTab(item.id)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14px] font-semibold transition ${
+                  active
+                    ? 'bg-teal-50 text-teal-900 ring-1 ring-teal-200/80'
+                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? 'text-teal-700' : 'text-slate-400'}`} />
+                <span>{item.labelKm}</span>
+              </button>
+            )
+          })}
+        </nav>
+
+        <div className="border-t border-slate-100 p-4 text-[11.5px] text-slate-500">
+          <div className="truncate font-semibold text-slate-700">
+            {data.business.name || 'មិនទាន់កំណត់ឈ្មោះហាង'}
+          </div>
+          <div className="mt-0.5 truncate">
+            {data.business.phone || 'ចូល «ការកំណត់» ដើម្បីបំពេញ'}
+          </div>
+        </div>
+      </aside>
+
+      {/* Main Content Workspace */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {previewDoc ? (
+          <InvoicePreviewScreen
+            doc={previewDoc}
+            business={data.business}
+            template={data.template}
+            onBack={() => setPreviewDocId(null)}
+            onEdit={() =>
+              setEditor({
+                open: true,
+                mode: 'edit',
+                docType: previewDoc.type,
+                doc: previewDoc,
+              })
+            }
+            onDelete={() => handleDeleteDoc(previewDoc.id)}
+            onTogglePaid={() => handleTogglePaid(previewDoc.id)}
+            onConvertToInvoice={
+              previewDoc.type === 'quotation'
+                ? () => handleConvertQuotationToInvoice(previewDoc)
+                : undefined
+            }
+            onUpdateTemplate={handleUpdateTemplate}
+            onToast={showToast}
+          />
+        ) : activeTab === 'documents' ? (
+          <DocumentsTab
+            documents={data.documents}
+            businessName={data.business.name}
+            businessType={data.business.businessType}
+            activeDocType={activeDocType}
+            onChangeDocType={setActiveDocType}
+            onOpenDoc={(doc) => setPreviewDocId(doc.id)}
+            onCreateNew={(type) => setEditor({ open: true, mode: 'create', docType: type })}
+            onOpenSettings={() => handleSelectTab('settings')}
+          />
+        ) : activeTab === 'products' ? (
+          <ProductsTab
+            products={data.products}
+            business={data.business}
+            onSaveProduct={handleSaveProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onQuickInvoiceProduct={(product) =>
+              setEditor({
+                open: true,
+                mode: 'create',
+                docType: 'invoice',
+                presetProduct: product,
+              })
+            }
+            onToast={showToast}
+          />
+        ) : activeTab === 'customers' ? (
+          <CustomersTab
+            customers={data.customers}
+            documents={data.documents}
+            onSaveCustomer={handleSaveCustomer}
+            onDeleteCustomer={handleDeleteCustomer}
+            onCreateInvoiceForCustomer={(customer) =>
+              setEditor({
+                open: true,
+                mode: 'create',
+                docType: 'invoice',
+                presetCustomer: customer,
+              })
+            }
+          />
+        ) : (
+          <SettingsTab
+            data={data}
+            onUpdateBusiness={handleUpdateBusiness}
+            onUpdateTemplate={handleUpdateTemplate}
+            onRestoreData={(restored) => {
+              setData(restored)
+              setPreviewDocId(null)
+            }}
+            onResetSample={() => {
+              const empty = createEmptyData()
+              setData(empty)
+              setPreviewDocId(null)
+              setActiveTab('documents')
+              showToast('បានលុបទិន្នន័យទាំងអស់ទៅសូន្យរួចរាល់!')
+            }}
+            onToast={showToast}
+          />
+        )}
+      </div>
+
+      {/* Mobile Docked Clean White Navigation Bar with Raised Center Create Button */}
       {!editor.open && (
         <nav
-          aria-label="Main navigation"
-          className="no-print pb-safe fixed right-0 bottom-0 left-0 z-30 mx-auto max-w-[540px] px-4 pt-2"
+          aria-label="Mobile Navigation"
+          className="no-print pb-safe fixed right-0 bottom-0 left-0 z-30 border-t border-slate-200 bg-white/95 shadow-[0_-6px_20px_rgba(15,23,42,0.06)] backdrop-blur-md md:hidden"
         >
-          <div className="glass-pill grid grid-cols-4 items-center gap-1 rounded-full p-1.5">
-            {navItems.map((item) => {
+          <div className="mx-auto grid max-w-lg grid-cols-5 items-center px-2 pt-1.5">
+            {navItems.slice(0, 2).map((item) => {
               const Icon = item.icon
-              const isActive = previewDoc
-                ? (previewDoc.type === 'quotation' ? 'quotations' : 'invoices') === item.id
-                : activeTab === item.id
+              const active = !previewDoc && activeTab === item.id
               return (
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => handleTabPress(item.id)}
-                  className={`flex flex-col items-center justify-center rounded-full py-2 transition ${
-                    isActive
-                      ? 'bg-white/15 text-white shadow-inner'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`flex flex-col items-center justify-center py-1 transition ${
+                    active ? 'text-teal-700' : 'text-slate-400 hover:text-slate-700'
                   }`}
                 >
-                  <Icon className="h-[19px] w-[19px]" />
-                  <span className="mt-0.5 text-[10.5px] font-medium tracking-tight">
-                    {item.label}
-                  </span>
+                  <Icon className="h-5 w-5" />
+                  <span className="mt-0.5 text-[10.5px] font-semibold">{item.labelKm}</span>
+                </button>
+              )
+            })}
+
+            {/* Raised Center Quick-Create Action Button */}
+            <div className="flex justify-center">
+              <button
+                type="button"
+                aria-label="ចេញវិក្កយបត្រថ្មី"
+                onClick={() =>
+                  setEditor({ open: true, mode: 'create', docType: 'invoice' })
+                }
+                className="-mt-6 flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-700 to-emerald-800 text-white shadow-lg shadow-teal-900/30 ring-4 ring-white transition active:scale-95"
+              >
+                <Plus className="h-6 w-6" />
+              </button>
+            </div>
+
+            {navItems.slice(2).map((item) => {
+              const Icon = item.icon
+              const active = !previewDoc && activeTab === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSelectTab(item.id)}
+                  className={`flex flex-col items-center justify-center py-1 transition ${
+                    active ? 'text-teal-700' : 'text-slate-400 hover:text-slate-700'
+                  }`}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span className="mt-0.5 text-[10.5px] font-semibold">{item.labelKm}</span>
                 </button>
               )
             })}
@@ -321,25 +440,27 @@ export default function App() {
         </nav>
       )}
 
-      {/* Create / Edit Invoice or Quotation Modal */}
+      {/* Invoice / Quotation Editor Modal */}
       {editor.open && (
         <DocumentEditorModal
           mode={editor.mode}
           docType={editor.docType}
           initialDoc={editor.doc}
           presetCustomer={editor.presetCustomer}
+          presetProduct={editor.presetProduct}
           business={data.business}
+          products={data.products}
           customers={data.customers}
-          allDocuments={data.documents}
           onClose={() => setEditor((prev) => ({ ...prev, open: false }))}
           onSave={handleSaveDoc}
+          onToast={showToast}
         />
       )}
 
-      {/* Toast Notification */}
+      {/* Toast */}
       {toast && (
         <div className="no-print pointer-events-none fixed top-16 right-0 left-0 z-50 flex justify-center px-4">
-          <div className="rounded-full border border-white/15 bg-[#1B1B22]/95 px-4 py-2 text-[13px] font-medium text-white shadow-2xl backdrop-blur-xl">
+          <div className="rounded-xl bg-slate-900/95 px-4 py-2.5 text-[13px] font-semibold text-white shadow-xl">
             {toast}
           </div>
         </div>

@@ -1,11 +1,11 @@
 {
-  "name": "វិក្កយបត្រ - Khmer Invoice",
-  "short_name": "វិក្កយបត្រ",
-  "description": "កម្មវិធីបង្កើតវិក្កយបត្រ និងសម្រង់តម្លៃសម្រាប់អាជីវករ",
+  "name": "KhmerBill - វិក្កយបត្រអាជីវករ",
+  "short_name": "KhmerBill",
+  "description": "ប្រព័ន្ធគ្រប់គ្រងទំនិញ អតិថិជន និងចេញវិក្កយបត្រសម្រាប់អាជីវករកម្ពុជា",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#09090B",
-  "theme_color": "#09090B",
+  "background_color": "#F2F5F7",
+  "theme_color": "#0F766E",
   "orientation": "portrait",
   "icons": [
     {

@@ -18,7 +18,7 @@ export function formatMoneyNumber(amount: number, currency: Currency): string {
 export function formatMoney(amount: number, currency: Currency): string {
   const sym = getCurrencySymbol(currency)
   const num = formatMoneyNumber(amount, currency)
-  return currency === 'KHR' ? `${sym} ${num}` : `${sym}${num}`
+  return currency === 'KHR' ? `${num} ${sym}` : `${sym}${num}`
 }
 
 export function calculateItemAmount(item: Pick<InvoiceItem, 'qty' | 'unitPrice'>): number {
@@ -66,7 +66,6 @@ export function calculateDocTotals(doc: Pick<
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-/** Formats YYYY-MM-DD as 06-Aug-2026 (matches reference invoice screenshot) */
 export function formatInvoiceDate(isoDate: string): string {
   if (!isoDate) return '-'
   const parts = isoDate.split('-')
@@ -75,7 +74,7 @@ export function formatInvoiceDate(isoDate: string): string {
   const monthIdx = parseInt(parts[1], 10) - 1
   const day = parts[2].padStart(2, '0')
   const monthName = MONTHS_SHORT[monthIdx] ?? parts[1]
-  return `${day}-${monthName}-${year}`
+  return `${day} ${monthName} ${year}`
 }
 
 export function todayIsoDate(): string {
@@ -92,8 +91,8 @@ export function formatQtyWithUnit(qty: number, unit: string): string {
   return cleanUnit ? `${qtyText} ${cleanUnit}` : qtyText
 }
 
-export function formatDocNumber(prefix: string, num: number): string {
-  return `${prefix}${String(num).padStart(4, '0')}`
+export function formatDocNumber(prefix: string, num: number, pad = 4): string {
+  return `${prefix}${String(num).padStart(pad, '0')}`
 }
 
 export function generateId(prefix = 'id'): string {

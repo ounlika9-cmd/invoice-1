@@ -2,46 +2,29 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   html,
   body {
     font-family: 'Kantumruy Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #09090b;
-    color: #ffffff;
+    background-color: #f2f5f7;
+    color: #0f172a;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
   }
-}
-
-.font-invoice-classic {
-  font-family: 'Battambang', 'Kantumruy Pro', 'Inter', sans-serif;
 }
 
 .font-invoice-modern {
   font-family: 'Kantumruy Pro', 'Inter', sans-serif;
 }
 
-/* iOS-style dark glass pill styling matching reference screenshot */
-.glass-pill {
-  background: rgba(28, 28, 32, 0.88);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+.font-invoice-classic {
+  font-family: 'Battambang', 'Kantumruy Pro', 'Inter', sans-serif;
 }
 
-.glass-btn {
-  background: rgba(34, 34, 38, 0.9);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-.glass-btn:active {
-  transform: scale(0.96);
+.font-sku {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -52,12 +35,11 @@
   scrollbar-width: none;
 }
 
-/* Safe area padding for mobile PWA */
 .pb-safe {
-  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
-/* Crisp Print Styles - prints ONLY the white invoice paper */
+/* Portrait Print Styling — forces crisp vertical (Portrait) paper output */
 @media print {
   @page {
     size: A4 portrait;
@@ -67,9 +49,10 @@
   html,
   body {
     background: #ffffff !important;
-    color: #111111 !important;
+    color: #0f172a !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -78,23 +61,29 @@
     display: none !important;
   }
 
-  .print-only-container {
+  .print-portrait-stage {
     display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
     padding: 0 !important;
-    box-shadow: none !important;
     background: #ffffff !important;
   }
 
-  .invoice-paper-sheet {
+  .invoice-portrait-sheet {
     box-shadow: none !important;
+    border: none !important;
     border-radius: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    margin: 0 !important;
-    transform: none !important;
+    min-height: auto !important;
+    margin: 0 auto !important;
+  }
+
+  .invoice-portrait-sheet tr,
+  .invoice-portrait-sheet .avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
   }
 }

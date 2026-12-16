@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Clock,
   FileText,
+  Package,
   Phone,
   Plus,
   Search,
@@ -12,31 +13,46 @@ import type { DocType, InvoiceDoc } from '../types/invoice'
 import { calculateDocTotals, formatInvoiceDate, formatMoney } from '../utils/format'
 
 interface DocumentsTabProps {
-  docType: DocType
   documents: InvoiceDoc[]
   businessName: string
+  businessType: string
+  activeDocType: DocType
+  onChangeDocType: (type: DocType) => void
   onOpenDoc: (doc: InvoiceDoc) => void
-  onCreateNew: () => void
+  onCreateNew: (type: DocType) => void
+  onOpenSettings: () => void
 }
 
 export const DocumentsTab: React.FC<DocumentsTabProps> = ({
-  docType,
   documents,
   businessName,
+  businessType,
+  activeDocType,
+  onChangeDocType,
   onOpenDoc,
   onCreateNew,
+  onOpenSettings,
 }) => {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
 
-  const isQuotation = docType === 'quotation'
+  const isQuotation = activeDocType === 'quotation'
+
+  const invoiceCount = useMemo(
+    () => documents.filter((d) => d.type === 'invoice').length,
+    [documents]
+  )
+  const quotationCount = useMemo(
+    () => documents.filter((d) => d.type === 'quotation').length,
+    [documents]
+  )
 
   const scopedDocs = useMemo(
     () =>
       documents
-        .filter((d) => d.type === docType)
+        .filter((d) => d.type === activeDocType)
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)),
-    [documents, docType]
+    [documents, activeDocType]
   )
 
   const stats = useMemo(() => {
@@ -63,169 +79,240 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
         d.number.toLowerCase().includes(q) ||
         d.customerName.toLowerCase().includes(q) ||
         d.customerPhone.toLowerCase().includes(q) ||
-        d.items.some((it) => it.name.toLowerCase().includes(q))
+        d.items.some(
+          (it) => it.name.toLowerCase().includes(q) || it.code.toLowerCase().includes(q)
+        )
       )
     })
   }, [scopedDocs, filter, query, isQuotation])
 
   return (
-    <div className="mx-auto w-full max-w-[540px] px-4 pt-4 pb-32">
-      {/* Header */}
-      <div className="mb-4 flex items-center justify-between">
-        <div>
-          <p className="text-[12px] text-zinc-400">{businessName}</p>
-          <h1 className="text-[22px] font-bold tracking-tight text-white">
-            {isQuotation ? 'សម្រង់តម្លៃ • Quotations' : 'វិក្កយបត្រ • Invoices'}
-          </h1>
+    <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-28 md:pb-10">
+      {/* Top Hero Business Banner */}
+      <div className="mb-5 rounded-2xl bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-800 p-4 text-white shadow-md sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-teal-50">
+              KhmerBill • ប្រព័ន្ធចេញវិក្កយបត្រ
+            </span>
+            <h1 className="mt-1.5 truncate text-[19px] font-bold sm:text-[22px]">
+              {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
+            </h1>
+            {businessType ? (
+              <p className="mt-0.5 truncate text-[12px] text-teal-100/90">{businessType}</p>
+            ) : !businessName ? (
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                className="mt-1 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-amber-200 transition hover:bg-white/25"
+              >
+                ចុចទីនេះដើម្បីកំណត់ឈ្មោះហាង ទីតាំង និងលេខទូរស័ព្ទ →
+              </button>
+            ) : null}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onCreateNew(activeDocType)}
+            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2.5 text-[13.5px] font-bold text-slate-950 shadow-sm transition hover:bg-amber-300 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{isQuotation ? 'បង្កើតសម្រង់តម្លៃ' : 'ចេញវិក្កយបត្រថ្មី'}</span>
+          </button>
         </div>
 
+        {/* Summary Metrics inside Hero */}
+        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <div className="rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
+            <div className="text-[11px] text-teal-100">សរុបប្រាក់រៀល (KHR)</div>
+            <div className="mt-0.5 text-[16px] font-extrabold tabular-nums sm:text-[18px]">
+              {formatMoney(stats.khrTotal, 'KHR')}
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs">
+            <div className="text-[11px] text-teal-100">សរុបដុល្លារ (USD)</div>
+            <div className="mt-0.5 text-[16px] font-extrabold tabular-nums sm:text-[18px]">
+              {formatMoney(stats.usdTotal, 'USD')}
+            </div>
+          </div>
+
+          <div className="col-span-2 flex items-center justify-between rounded-xl bg-white/12 px-3.5 py-2.5 backdrop-blur-xs sm:col-span-1 sm:block">
+            <div className="text-[11px] text-teal-100">ស្ថានភាពឯកសារ</div>
+            <div className="mt-0.5 text-[13px] font-bold">
+              {isQuotation
+                ? `${scopedDocs.length} សម្រង់តម្លៃ`
+                : `ទូទាត់ ${stats.paidCount} • នៅជំពាក់ ${stats.unpaidCount}`}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Segmented Switcher: Invoices vs Quotations */}
+      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-200/75 p-1">
         <button
           type="button"
-          onClick={onCreateNew}
-          className="flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-lg shadow-rose-950/60 transition hover:bg-rose-500 active:scale-95"
+          onClick={() => onChangeDocType('invoice')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
+            !isQuotation
+              ? 'bg-white text-teal-800 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
         >
-          <Plus className="h-4 w-4" />
-          <span>បង្កើតថ្មី</span>
+          <FileText className="h-4 w-4" />
+          <span>វិក្កយបត្រ ({invoiceCount})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onChangeDocType('quotation')}
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
+            isQuotation
+              ? 'bg-white text-teal-800 shadow-xs'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <ClipboardList className="h-4 w-4" />
+          <span>សម្រង់តម្លៃ ({quotationCount})</span>
         </button>
       </div>
 
-      {/* Summary Stats */}
-      <div className="mb-4 grid grid-cols-2 gap-2.5">
-        <div className="rounded-2xl border border-white/10 bg-[#141419] p-3.5">
-          <div className="text-[11px] text-zinc-400">សរុបប្រាក់រៀល (KHR)</div>
-          <div className="mt-1 text-[17px] font-bold text-white tabular-nums">
-            {formatMoney(stats.khrTotal, 'KHR')}
-          </div>
-          {!isQuotation && (
-            <div className="mt-1 text-[11px] text-emerald-400">
-              ទូទាត់រួច: {stats.paidCount} • នៅជំពាក់: {stats.unpaidCount}
-            </div>
-          )}
+      {/* Search + Status Filters */}
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ស្វែងរកតាមលេខវិក្កយបត្រ ឈ្មោះ លេខទូរស័ព្ទ ឬលេខកូដអីវ៉ាន់..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-2xs outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15"
+          />
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[#141419] p-3.5">
-          <div className="text-[11px] text-zinc-400">សរុបដុល្លារ (USD)</div>
-          <div className="mt-1 text-[17px] font-bold text-white tabular-nums">
-            {formatMoney(stats.usdTotal, 'USD')}
+        {!isQuotation && (
+          <div className="flex shrink-0 items-center gap-1.5">
+            {[
+              { id: 'all' as const, label: 'ទាំងអស់' },
+              { id: 'unpaid' as const, label: 'មិនទាន់ទូទាត់' },
+              { id: 'paid' as const, label: 'បានទូទាត់' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setFilter(tab.id)}
+                className={`rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
+                  filter === tab.id
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
-          <div className="mt-1 text-[11px] text-zinc-400">
-            សរុបឯកសារ: {scopedDocs.length}
-          </div>
-        </div>
+        )}
       </div>
 
-      {/* Search Bar */}
-      <div className="relative mb-3">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="ស្វែងរកតាមលេខវិក្កយបត្រ ឈ្មោះ ឬលេខទូរស័ព្ទអតិថិជន..."
-          className="w-full rounded-2xl border border-white/10 bg-[#141419] py-2.5 pr-4 pl-10 text-[13.5px] text-white placeholder-zinc-500 outline-none focus:border-rose-500"
-        />
-      </div>
-
-      {/* Status Filters (Invoices only) */}
-      {!isQuotation && (
-        <div className="mb-4 flex items-center gap-2">
-          {[
-            { id: 'all' as const, label: `ទាំងអស់ (${scopedDocs.length})` },
-            { id: 'unpaid' as const, label: `មិនទាន់ទូទាត់ (${stats.unpaidCount})` },
-            { id: 'paid' as const, label: `បានទូទាត់ (${stats.paidCount})` },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`rounded-full px-3.5 py-1.5 text-[12px] font-medium transition ${
-                filter === tab.id
-                  ? 'bg-white text-black'
-                  : 'border border-white/10 bg-[#141419] text-zinc-400 hover:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Document Cards List */}
+      {/* Document List */}
       {filteredDocs.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-white/15 bg-[#121216] py-14 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/5 text-zinc-400">
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
             {isQuotation ? <ClipboardList className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
           </div>
-          <p className="text-[14px] font-medium text-zinc-300">
+          <p className="text-[14px] font-medium text-slate-600">
             {query ? 'រកមិនឃើញឯកសារដែលត្រូវគ្នាទេ' : 'មិនទាន់មានឯកសារនៅឡើយទេ'}
           </p>
           <button
             type="button"
-            onClick={onCreateNew}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-4 py-2 text-[13px] font-semibold text-white"
+            onClick={() => onCreateNew(activeDocType)}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-teal-700 px-4 py-2 text-[13px] font-semibold text-white"
           >
             <Plus className="h-4 w-4" />
             <span>{isQuotation ? 'បង្កើតសម្រង់តម្លៃដំបូង' : 'បង្កើតវិក្កយបត្រដំបូង'}</span>
           </button>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           {filteredDocs.map((doc) => {
             const totals = calculateDocTotals(doc)
+            const previewThumbs = doc.items.filter((i) => i.imageDataUrl).slice(0, 3)
+
             return (
               <button
                 key={doc.id}
                 type="button"
                 onClick={() => onOpenDoc(doc)}
-                className="group w-full rounded-2xl border border-white/10 bg-[#141419] p-3.5 text-left transition hover:border-rose-500/40 hover:bg-[#191920] active:scale-[0.99]"
+                className="group w-full rounded-2xl border border-slate-200/90 bg-white p-4 text-left shadow-2xs transition hover:border-teal-400 hover:shadow-md active:scale-[0.995]"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-rose-500/15 px-2 py-0.5 text-[11.5px] font-bold text-rose-300">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-sku rounded-md bg-teal-50 px-2 py-0.5 text-[11.5px] font-bold text-teal-800 ring-1 ring-teal-200/80">
                         {doc.number}
                       </span>
-                      <span className="text-[11.5px] text-zinc-400">
+                      <span className="text-[12px] text-slate-500">
                         {formatInvoiceDate(doc.date)}
                       </span>
+                      {!isQuotation && (
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                            doc.status === 'paid'
+                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                              : 'bg-amber-50 text-amber-700 ring-1 ring-amber-200'
+                          }`}
+                        >
+                          {doc.status === 'paid' ? (
+                            <>
+                              <CheckCircle2 className="h-3 w-3" />
+                              <span>បានទូទាត់</span>
+                            </>
+                          ) : (
+                            <>
+                              <Clock className="h-3 w-3" />
+                              <span>មិនទាន់ទូទាត់</span>
+                            </>
+                          )}
+                        </span>
+                      )}
                     </div>
-                    <h3 className="mt-1.5 truncate text-[15px] font-semibold text-white">
+
+                    <h3 className="mt-1.5 truncate text-[15.5px] font-bold text-slate-900">
                       {doc.customerName}
                     </h3>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-zinc-400">
+
+                    <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-slate-500">
                       {doc.customerPhone && (
-                        <span className="inline-flex items-center gap-1">
-                          <Phone className="h-3 w-3" />
+                        <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                          <Phone className="h-3 w-3 text-teal-600" />
                           {doc.customerPhone}
                         </span>
                       )}
-                      <span>{doc.items.length} មុខទំនិញ</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Package className="h-3 w-3" />
+                        {doc.items.length} មុខទំនិញ
+                      </span>
                     </div>
                   </div>
 
                   <div className="shrink-0 text-right">
-                    <div className="text-[16px] font-bold text-white tabular-nums">
+                    <div className="text-[16.5px] font-extrabold text-slate-900 tabular-nums">
                       {formatMoney(totals.grandTotal, doc.currency)}
                     </div>
-                    {!isQuotation && (
-                      <div
-                        className={`mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                          doc.status === 'paid'
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-amber-500/15 text-amber-300'
-                        }`}
-                      >
-                        {doc.status === 'paid' ? (
-                          <>
-                            <CheckCircle2 className="h-3 w-3" />
-                            <span>បានទូទាត់</span>
-                          </>
-                        ) : (
-                          <>
-                            <Clock className="h-3 w-3" />
-                            <span>មិនទាន់ទូទាត់</span>
-                          </>
-                        )}
+                    <div className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
+                      ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
+                    </div>
+
+                    {/* Mini product thumbnails preview */}
+                    {previewThumbs.length > 0 && (
+                      <div className="mt-2 flex justify-end -space-x-1.5">
+                        {previewThumbs.map((it) => (
+                          <img
+                            key={it.id}
+                            src={it.imageDataUrl}
+                            alt={it.name}
+                            className="h-6 w-6 rounded-md border border-white bg-slate-100 object-cover shadow-xs ring-1 ring-slate-200"
+                          />
+                        ))}
                       </div>
                     )}
                   </div>
