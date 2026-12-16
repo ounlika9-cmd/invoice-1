@@ -1,0 +1,18 @@
+{
+  "name": "វិក្កយបត្រ - Khmer Invoice",
+  "short_name": "វិក្កយបត្រ",
+  "description": "កម្មវិធីបង្កើតវិក្កយបត្រ និងសម្រង់តម្លៃសម្រាប់អាជីវករ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
