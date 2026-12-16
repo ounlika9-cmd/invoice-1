@@ -5,6 +5,7 @@ import {
   Coins,
   Download,
   ImagePlus,
+  LayoutTemplate,
   MapPin,
   Phone,
   Plus,
@@ -17,14 +18,18 @@ import {
   X,
 } from 'lucide-react'
 import {
+  INVOICE_LAYOUTS,
   PAPER_SIZES,
+  TEMPLATE_THEMES,
   type AppData,
   type BusinessProfile,
   type Currency,
   type PaperSize,
   type TemplateConfig,
+  type TemplateThemeId,
 } from '../types/invoice'
 import { compressImageFile, exportBackupJson, parseBackupJson } from '../utils/storage'
+import { TemplateLayoutPicker } from './TemplateLayoutPicker'
 
 interface SettingsTabProps {
   data: AppData
@@ -208,39 +213,87 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           </div>
         </section>
 
-        {/* Section 2: Portrait Paper Size Settings */}
-        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
-          <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
-            <Printer className="h-4 w-4 text-blue-600" />
-            <span>កំណត់ក្រដាសបោះពុម្ព (Portrait — ក្រដាសបញ្ឈរ)</span>
+        {/* Section 2: Invoice Templates, Color & Portrait Paper Settings */}
+        <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div>
+            <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+              <LayoutTemplate className="h-4 w-4 text-blue-600" />
+              <span>ជ្រើសទម្រង់វិក្កយបត្រ (5 Templates)</span>
+            </div>
+            <p className="mt-0.5 text-[12px] text-slate-500">
+              ជ្រើសរើសទម្រង់វិក្កយបត្រលំនាំដើមសម្រាប់អាជីវកម្មរបស់អ្នក (អាចប្តូរពេលមើលវិក្កយបត្របានដែរ)។
+            </p>
           </div>
-          <p className="text-[12px] text-slate-500">
-            ជ្រើសរើសទំហំក្រដាសបញ្ឈរលំនាំដើមសម្រាប់ព្រីនវិក្កយបត្រ និងរក្សាទុកជារូបភាព។
-          </p>
 
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-            {(['A4', 'A5', '80mm'] as PaperSize[]).map((size) => {
-              const cfg = PAPER_SIZES[size]
-              const active = data.template.paperSize === size
-              return (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => {
-                    onUpdateTemplate({ ...data.template, paperSize: size })
-                    onToast(`បានកំណត់ជា ${cfg.labelKm}`)
-                  }}
-                  className={`rounded-xl border p-3 text-left transition ${
-                    active
-                      ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
-                      : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                  }`}
-                >
-                  <div className="text-[13.5px] font-bold">{cfg.labelKm}</div>
-                  <div className="mt-0.5 text-[11px] text-slate-500">{cfg.dims}</div>
-                </button>
-              )
-            })}
+          <TemplateLayoutPicker
+            selectedLayout={data.template.layoutId}
+            themeId={data.template.themeId}
+            onSelect={(layoutId) => {
+              onUpdateTemplate({ ...data.template, layoutId })
+              onToast(`បានជ្រើសទម្រង់ «${INVOICE_LAYOUTS[layoutId].nameKm}»`)
+            }}
+          />
+
+          <div>
+            <div className="mb-2 text-[12px] font-semibold text-slate-700">ពណ៌វិក្កយបត្រ</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {(Object.keys(TEMPLATE_THEMES) as TemplateThemeId[]).map((id) => {
+                const t = TEMPLATE_THEMES[id]
+                const active = data.template.themeId === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      onUpdateTemplate({ ...data.template, themeId: id })
+                      onToast(`បានប្តូរពណ៌វិក្កយបត្រទៅ «${t.nameKm}»`)
+                    }}
+                    className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-[12px] font-medium transition ${
+                      active
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <span
+                      className="h-4 w-4 shrink-0 rounded-full ring-2 ring-white/80"
+                      style={{ backgroundColor: t.primary }}
+                    />
+                    <span className="truncate">{t.nameKm}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="border-t border-slate-100 pt-3">
+            <div className="mb-2 flex items-center gap-2 text-[13.5px] font-bold text-slate-900">
+              <Printer className="h-4 w-4 text-blue-600" />
+              <span>ទំហំក្រដាសព្រីន (Portrait — ក្រដាសបញ្ឈរ)</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {(['A4', 'A5', '80mm'] as PaperSize[]).map((size) => {
+                const cfg = PAPER_SIZES[size]
+                const active = data.template.paperSize === size
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    onClick={() => {
+                      onUpdateTemplate({ ...data.template, paperSize: size })
+                      onToast(`បានកំណត់ជា ${cfg.labelKm}`)
+                    }}
+                    className={`rounded-xl border p-3 text-left transition ${
+                      active
+                        ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <div className="text-[13.5px] font-bold">{cfg.labelKm}</div>
+                    <div className="mt-0.5 text-[11px] text-slate-500">{cfg.dims}</div>
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </section>
 

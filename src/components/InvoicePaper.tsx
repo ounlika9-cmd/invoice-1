@@ -1,5 +1,5 @@
 import React from 'react'
-import { MapPin, Package, Phone } from 'lucide-react'
+import { MapPin, Package, Phone, Truck, User } from 'lucide-react'
 import {
   PAPER_SIZES,
   TEMPLATE_THEMES,
@@ -35,8 +35,102 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
   const isThermal = template.paperSize === '80mm'
   const isA5 = template.paperSize === 'A5'
   const fontClass = template.fontStyle === 'classic' ? 'font-invoice-classic' : 'font-invoice-modern'
+  const businessInitial = (business.name?.trim()?.[0] || 'I').toUpperCase()
+  const docTitleKm = isQuotation ? 'សម្រង់តម្លៃ' : 'វិក្កយបត្រ'
+  const docTitleEn = isQuotation ? 'QUOTATION' : 'INVOICE'
 
-  // Compact 80mm Thermal Portrait Receipt Layout
+  // Shared Status Pill
+  const renderStatusPill = (inverted = false) => {
+    if (isQuotation || !template.showPaidStamp) return null
+    const isPaid = doc.status === 'paid'
+    if (inverted) {
+      return (
+        <span
+          className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
+            isPaid ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-emerald-300/60' : 'bg-white/20 text-white ring-1 ring-white/40'
+          }`}
+        >
+          {isPaid ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
+        </span>
+      )
+    }
+    return (
+      <span
+        className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
+          isPaid
+            ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
+            : 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
+        }`}
+      >
+        {isPaid ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
+      </span>
+    )
+  }
+
+  // Shared Signatures Block
+  const renderSignatures = () => {
+    if (!template.showSignatures) return null
+    return (
+      <div className="avoid-break mt-auto pt-7">
+        <div className="grid grid-cols-2 gap-6 px-4 text-center text-[9.5px] text-slate-500">
+          <div>
+            <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
+            <div className="font-semibold text-slate-700">ហត្ថលេខាអ្នកទទួល</div>
+            <div className="text-[8.5px]">Customer Signature</div>
+          </div>
+          <div>
+            <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
+            <div className="font-semibold text-slate-700">អ្នកចេញវិក្កយបត្រ</div>
+            <div className="text-[8.5px]">Authorized Signature</div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Shared Footer Strip
+  const renderFooter = () => (
+    <div
+      className={`${template.showSignatures ? 'mt-5' : 'mt-auto pt-6'} flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[9.5px] text-slate-500`}
+    >
+      <span className="font-medium text-slate-700">
+        {business.footerKm || 'សូមអរគុណចំពោះការគាំទ្រ!'}
+      </span>
+      <span>{business.footerEn || 'Thank you for your business!'}</span>
+    </div>
+  )
+
+  // Shared QR & Notes Block
+  const renderQrAndNotes = () => (
+    <div className="space-y-2">
+      {template.showQrCode && business.qrDataUrl && (
+        <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+          <img
+            src={business.qrDataUrl}
+            alt="Payment QR"
+            className="h-16 w-16 shrink-0 rounded-lg bg-white object-contain p-0.5"
+          />
+          <div className="text-[8.5px] leading-snug text-slate-600">
+            <div className="font-bold text-slate-800">ទូទាត់តាម QR</div>
+            <div>{business.qrLabel || 'Scan to Pay'}</div>
+          </div>
+        </div>
+      )}
+
+      {doc.notes?.trim() && (
+        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-[9.5px] leading-relaxed text-slate-600">
+          <div className="mb-0.5 text-[8.5px] font-bold tracking-wider text-slate-500 uppercase">
+            កំណត់សម្គាល់ • NOTE
+          </div>
+          {doc.notes}
+        </div>
+      )}
+    </div>
+  )
+
+  // ---------------------------------------------------------------------------
+  // 0. 80mm THERMAL PORTRAIT RECEIPT (overrides layout when 80mm paper selected)
+  // ---------------------------------------------------------------------------
   if (isThermal) {
     return (
       <div
@@ -62,7 +156,9 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               className="mx-auto mb-1.5 h-10 w-auto object-contain"
             />
           )}
-          <h1 className="text-[14px] font-bold text-slate-900">{business.name}</h1>
+          <h1 className="text-[14px] font-bold text-slate-900">
+            {business.name || 'ឈ្មោះអាជីវកម្ម'}
+          </h1>
           {template.showBusinessType && business.businessType && (
             <p className="mt-0.5 text-[9.5px] text-slate-600">{business.businessType}</p>
           )}
@@ -78,7 +174,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
         <div className="my-2.5 border-y border-dashed border-slate-300 py-1.5 text-center">
           <div className="text-[12px] font-bold tracking-wide" style={{ color: theme.primary }}>
-            {isQuotation ? 'សម្រង់តម្លៃ / QUOTATION' : 'វិក្កយបត្រ / INVOICE'}
+            {docTitleKm} / {docTitleEn}
           </div>
           <div className="font-sku mt-0.5 text-[10px] font-semibold text-slate-700">
             #{doc.number} • {formatInvoiceDate(doc.date)}
@@ -164,8 +260,14 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
         {template.showQrCode && business.qrDataUrl && (
           <div className="mt-3 flex flex-col items-center">
-            <img src={business.qrDataUrl} alt="QR" className="h-24 w-24 rounded-lg border border-slate-200 p-1 object-contain" />
-            <span className="mt-1 text-[8.5px] text-slate-500">{business.qrLabel}</span>
+            <img
+              src={business.qrDataUrl}
+              alt="QR"
+              className="h-24 w-24 rounded-lg border border-slate-200 p-1 object-contain"
+            />
+            {business.qrLabel && (
+              <span className="mt-1 text-[8.5px] text-slate-500">{business.qrLabel}</span>
+            )}
           </div>
         )}
 
@@ -177,9 +279,921 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
     )
   }
 
-  // Executive Portrait Layout (A4 Portrait & A5 Portrait)
-  const businessInitial = (business.name?.trim()?.[0] || 'K').toUpperCase()
+  const sheetMinHeight = isA5 ? '640px' : '780px'
+  const padClass = isA5 ? 'px-4 pt-4 pb-4' : 'px-4 pt-5 pb-5 sm:px-6 sm:pt-6'
 
+  // ---------------------------------------------------------------------------
+  // 2. CORPORATE BANNER TEMPLATE (ក្រុមហ៊ុនផ្លូវការ)
+  // ---------------------------------------------------------------------------
+  if (template.layoutId === 'corporate') {
+    return (
+      <div
+        ref={paperRef}
+        className={`invoice-portrait-sheet ${fontClass} relative mx-auto flex flex-col overflow-hidden bg-white text-slate-900 shadow-xl ring-1 ring-slate-200/80 select-text`}
+        style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
+      >
+        {/* Full-Width Colored Corporate Header Banner */}
+        <div
+          className={`${isA5 ? 'px-4 py-4' : 'px-5 py-5 sm:px-6'} text-white`}
+          style={{
+            background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
+          }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-1 items-start gap-3">
+              {template.showLogo &&
+                (business.logoDataUrl ? (
+                  <img
+                    src={business.logoDataUrl}
+                    alt="Logo"
+                    className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1 shadow-xs"
+                  />
+                ) : (
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 text-[18px] font-extrabold text-white ring-1 ring-white/30">
+                    {businessInitial}
+                  </div>
+                ))}
+
+              <div className="min-w-0 flex-1">
+                <h1 className="text-[15.5px] font-bold leading-snug sm:text-[18px]">
+                  {business.name || 'ឈ្មោះអាជីវកម្ម'}
+                </h1>
+                {template.showBusinessType && business.businessType?.trim() && (
+                  <p className="mt-0.5 text-[9.5px] text-white/85 sm:text-[10.5px]">
+                    {business.businessType}
+                  </p>
+                )}
+                <div className="mt-1.5 space-y-0.5 text-[9px] text-white/80 sm:text-[10px]">
+                  {business.address?.trim() && <div>{business.address}</div>}
+                  {template.showOwnerPhone && business.phone?.trim() && (
+                    <div className="font-semibold text-white">
+                      ទូរស័ព្ទ: {business.phone}
+                      {business.ownerName?.trim() ? ` (${business.ownerName})` : ''}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="shrink-0 text-right">
+              <div className="text-[14px] font-extrabold tracking-wide sm:text-[16px]">
+                {docTitleKm}
+              </div>
+              <div className="text-[9.5px] font-semibold tracking-[0.18em] text-white/75 uppercase">
+                {docTitleEn}
+              </div>
+              <div className="font-sku mt-2 inline-block rounded-lg bg-white/15 px-2 py-0.5 text-[11px] font-bold ring-1 ring-white/25">
+                #{doc.number}
+              </div>
+              <div className="mt-1">{renderStatusPill(true)}</div>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col px-4 pt-4 pb-5 sm:px-6">
+          {/* Two Side-by-Side Formal Info Cards */}
+          <div className="grid grid-cols-12 gap-2.5 text-[9.5px] sm:text-[10.5px]">
+            <div className="col-span-7 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
+              <div
+                className="text-[8.5px] font-bold tracking-wider uppercase"
+                style={{ color: theme.primary }}
+              >
+                ព័ត៌មានអតិថិជន • CUSTOMER
+              </div>
+              <div className="mt-0.5 text-[11.5px] font-bold text-slate-900">
+                {doc.customerName || '-'}
+              </div>
+              <div className="mt-0.5 text-slate-700">
+                ទូរស័ព្ទ: <span className="font-semibold">{doc.customerPhone || '-'}</span>
+              </div>
+              {template.showCustomerAddress && doc.customerAddress?.trim() && (
+                <div className="text-slate-600">ទីតាំង: {doc.customerAddress}</div>
+              )}
+            </div>
+
+            <div className="col-span-5 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 text-right">
+              <div
+                className="text-[8.5px] font-bold tracking-wider uppercase"
+                style={{ color: theme.primary }}
+              >
+                ព័ត៌មានឯកសារ • DETAILS
+              </div>
+              <div className="mt-0.5 text-slate-700">
+                ថ្ងៃទី: <span className="font-bold text-slate-900">{formatInvoiceDate(doc.date)}</span>
+              </div>
+              <div className="mt-0.5 text-slate-700">
+                រូបិយប័ណ្ណ: <span className="font-bold">{doc.currency}</span>
+              </div>
+              <div className="text-[9px] text-slate-500">
+                1$ = {doc.exchangeRate.toLocaleString()} ៛
+              </div>
+            </div>
+          </div>
+
+          {/* Formal Bordered Grid Table */}
+          <div className="mt-3.5 overflow-hidden rounded-lg border border-slate-300">
+            <table className="w-full border-collapse text-[9.5px] sm:text-[10.5px]" style={{ tableLayout: 'fixed' }}>
+              <colgroup>
+                <col style={{ width: '6.5%' }} />
+                <col style={{ width: '44.5%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '16.5%' }} />
+                <col style={{ width: '18.5%' }} />
+              </colgroup>
+              <thead>
+                <tr style={{ backgroundColor: theme.softBg, color: theme.primaryDark }}>
+                  <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">#</th>
+                  <th className="border-b border-r border-slate-300 py-2 px-2 text-left font-bold">
+                    ទំនិញ {template.showItemCode ? '& លេខកូដ' : ''}
+                  </th>
+                  <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">ចំនួន</th>
+                  <th className="border-b border-r border-slate-300 py-2 px-1.5 text-right font-bold">តម្លៃ</th>
+                  <th className="border-b border-slate-300 py-2 px-2 text-right font-bold">សរុប</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {doc.items.map((item, idx) => (
+                  <tr key={item.id}>
+                    <td className="border-r border-slate-200 py-2 px-1 text-center text-slate-500">
+                      {idx + 1}
+                    </td>
+                    <td className="border-r border-slate-200 py-2 px-2">
+                      <div className="flex items-center gap-2">
+                        {template.showItemImage && item.imageDataUrl && (
+                          <img
+                            src={item.imageDataUrl}
+                            alt={item.name}
+                            className="h-8 w-8 shrink-0 rounded-md border border-slate-200 object-cover"
+                          />
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold text-slate-900 break-words">{item.name}</div>
+                          {template.showItemCode && item.code && (
+                            <div className="font-sku text-[8.5px] font-semibold text-slate-500">
+                              Code: {item.code}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="border-r border-slate-200 py-2 px-1 text-center text-slate-700">
+                      {formatQtyWithUnit(item.qty, item.unit)}
+                    </td>
+                    <td className="border-r border-slate-200 py-2 px-1.5 text-right text-slate-700 tabular-nums">
+                      {formatMoney(item.unitPrice, doc.currency)}
+                    </td>
+                    <td className="py-2 px-2 text-right font-bold text-slate-900 tabular-nums">
+                      {formatMoney(calculateItemAmount(item), doc.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Lower Split */}
+          <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-3">
+            <div className="col-span-6">{renderQrAndNotes()}</div>
+            <div className="col-span-6 overflow-hidden rounded-lg border border-slate-300">
+              <div className="space-y-1.5 bg-white px-3 py-2.5 text-[10px]">
+                <div className="flex justify-between text-slate-600">
+                  <span>សរុបរង / Subtotal</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {formatMoney(totals.subtotal, doc.currency)}
+                  </span>
+                </div>
+                {totals.discountAmount > 0 && (
+                  <div className="flex justify-between text-rose-600">
+                    <span>បញ្ចុះតម្លៃ / Discount</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatMoney(totals.discountAmount, doc.currency)}
+                    </span>
+                  </div>
+                )}
+                {totals.deliveryFee > 0 && (
+                  <div className="flex justify-between text-slate-600">
+                    <span>ថ្លៃដឹកជញ្ជូន / Delivery</span>
+                    <span className="font-semibold text-slate-900 tabular-nums">
+                      {formatMoney(totals.deliveryFee, doc.currency)}
+                    </span>
+                  </div>
+                )}
+              </div>
+              <div
+                className="border-t-2 px-3 py-2.5"
+                style={{ borderColor: theme.primary, backgroundColor: theme.softBg }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold text-slate-800">សរុបរួម / TOTAL</span>
+                  <span
+                    className="text-[14px] font-extrabold tabular-nums"
+                    style={{ color: theme.primary }}
+                  >
+                    {formatMoney(totals.grandTotal, doc.currency)}
+                  </span>
+                </div>
+                {template.showDualCurrency && (
+                  <div className="mt-0.5 text-right text-[9.5px] font-medium text-slate-500 tabular-nums">
+                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {renderSignatures()}
+          {renderFooter()}
+        </div>
+      </div>
+    )
+  }
+
+  // ---------------------------------------------------------------------------
+  // 3. CLEAN MINIMALIST TEMPLATE (សាមញ្ញសន្សំទឹកថ្នាំ)
+  // ---------------------------------------------------------------------------
+  if (template.layoutId === 'minimal') {
+    return (
+      <div
+        ref={paperRef}
+        className={`invoice-portrait-sheet ${fontClass} relative mx-auto flex flex-col bg-white text-slate-900 shadow-xl ring-1 ring-slate-200/80 select-text`}
+        style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
+      >
+        <div className={`flex flex-1 flex-col ${padClass}`}>
+          {/* Minimal Editorial Top Header */}
+          <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
+            <div className="min-w-0 flex-1">
+              <div
+                className="text-[10px] font-bold tracking-[0.2em] uppercase"
+                style={{ color: theme.primary }}
+              >
+                {docTitleEn} • {docTitleKm}
+              </div>
+              <div className="mt-1 flex items-center gap-2.5">
+                {template.showLogo && business.logoDataUrl && (
+                  <img
+                    src={business.logoDataUrl}
+                    alt="Logo"
+                    className="h-9 w-9 rounded-lg object-contain"
+                  />
+                )}
+                <h1 className="text-[17px] font-extrabold tracking-tight text-slate-900 sm:text-[19px]">
+                  {business.name || 'ឈ្មោះអាជីវកម្ម'}
+                </h1>
+              </div>
+              {template.showBusinessType && business.businessType && (
+                <p className="mt-0.5 text-[10px] text-slate-500">{business.businessType}</p>
+              )}
+            </div>
+
+            <div className="shrink-0 text-right">
+              <div className="font-sku text-[14px] font-extrabold text-slate-900">
+                #{doc.number}
+              </div>
+              <div className="mt-0.5 text-[10px] text-slate-500">
+                {formatInvoiceDate(doc.date)}
+              </div>
+              <div className="mt-1">{renderStatusPill()}</div>
+            </div>
+          </div>
+
+          {/* Open Two-Column Metadata */}
+          <div className="mt-4 grid grid-cols-12 gap-3 text-[9.5px] sm:text-[10.5px]">
+            <div className="col-span-6 space-y-0.5">
+              <div className="text-[8.5px] font-bold tracking-widest text-slate-400 uppercase">
+                BILL TO • អតិថិជន
+              </div>
+              <div className="text-[11.5px] font-bold text-slate-900">
+                {doc.customerName || '-'}
+              </div>
+              {doc.customerPhone && (
+                <div className="text-slate-600">Tel: {doc.customerPhone}</div>
+              )}
+              {template.showCustomerAddress && doc.customerAddress && (
+                <div className="text-slate-500">{doc.customerAddress}</div>
+              )}
+            </div>
+
+            <div className="col-span-6 space-y-0.5 text-right">
+              <div className="text-[8.5px] font-bold tracking-widest text-slate-400 uppercase">
+                FROM • ព័ត៌មានហាង
+              </div>
+              {template.showOwnerPhone && business.phone && (
+                <div className="font-semibold text-slate-800">Tel: {business.phone}</div>
+              )}
+              {business.address && <div className="text-slate-500">{business.address}</div>}
+              <div className="text-[9px] text-slate-400">
+                Rate: 1$ = {doc.exchangeRate.toLocaleString()} ៛
+              </div>
+            </div>
+          </div>
+
+          {/* Hairline Borderless Product Table */}
+          <table
+            className="mt-5 w-full border-collapse text-[9.5px] sm:text-[10.5px]"
+            style={{ tableLayout: 'fixed' }}
+          >
+            <colgroup>
+              <col style={{ width: '6%' }} />
+              <col style={{ width: '46%' }} />
+              <col style={{ width: '13%' }} />
+              <col style={{ width: '16.5%' }} />
+              <col style={{ width: '18.5%' }} />
+            </colgroup>
+            <thead>
+              <tr className="border-y border-slate-300 text-[9px] font-bold tracking-wider text-slate-500 uppercase">
+                <th className="py-2 text-left">#</th>
+                <th className="py-2 text-left">ទំនិញ / ITEM</th>
+                <th className="py-2 text-center">ចំនួន</th>
+                <th className="py-2 text-right">តម្លៃ</th>
+                <th className="py-2 text-right">សរុប</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {doc.items.map((item, idx) => (
+                <tr key={item.id}>
+                  <td className="py-2.5 text-slate-400 align-middle">{idx + 1}</td>
+                  <td className="py-2.5 pr-2 align-middle">
+                    <div className="flex items-center gap-2">
+                      {template.showItemImage && item.imageDataUrl && (
+                        <img
+                          src={item.imageDataUrl}
+                          alt={item.name}
+                          className="h-8 w-8 shrink-0 rounded-md border border-slate-200 object-cover"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-slate-900 break-words">{item.name}</div>
+                        {template.showItemCode && item.code && (
+                          <div className="font-sku text-[8.5px] text-slate-400">{item.code}</div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-2.5 text-center text-slate-700 align-middle">
+                    {formatQtyWithUnit(item.qty, item.unit)}
+                  </td>
+                  <td className="py-2.5 text-right text-slate-600 tabular-nums align-middle">
+                    {formatMoney(item.unitPrice, doc.currency)}
+                  </td>
+                  <td className="py-2.5 text-right font-bold text-slate-900 tabular-nums align-middle">
+                    {formatMoney(calculateItemAmount(item), doc.currency)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          {/* Minimalist Totals */}
+          <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-4 border-t border-slate-200 pt-3.5">
+            <div className="col-span-6">{renderQrAndNotes()}</div>
+            <div className="col-span-6 space-y-1.5 text-[10px]">
+              <div className="flex justify-between text-slate-500">
+                <span>Subtotal / សរុបរង</span>
+                <span className="font-medium text-slate-800 tabular-nums">
+                  {formatMoney(totals.subtotal, doc.currency)}
+                </span>
+              </div>
+              {totals.discountAmount > 0 && (
+                <div className="flex justify-between text-rose-600">
+                  <span>Discount / បញ្ចុះតម្លៃ</span>
+                  <span className="tabular-nums">-{formatMoney(totals.discountAmount, doc.currency)}</span>
+                </div>
+              )}
+              {totals.deliveryFee > 0 && (
+                <div className="flex justify-between text-slate-500">
+                  <span>Delivery / ដឹកជញ្ជូន</span>
+                  <span className="text-slate-800 tabular-nums">
+                    {formatMoney(totals.deliveryFee, doc.currency)}
+                  </span>
+                </div>
+              )}
+              <div
+                className="mt-2 flex items-baseline justify-between border-t-2 pt-2"
+                style={{ borderColor: theme.primary }}
+              >
+                <span className="text-[11px] font-bold text-slate-900">សរុបរួម / Total</span>
+                <span
+                  className="text-[16px] font-extrabold tabular-nums"
+                  style={{ color: theme.primary }}
+                >
+                  {formatMoney(totals.grandTotal, doc.currency)}
+                </span>
+              </div>
+              {template.showDualCurrency && (
+                <div className="text-right text-[9.5px] text-slate-500 tabular-nums">
+                  ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {renderSignatures()}
+          {renderFooter()}
+        </div>
+      </div>
+    )
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. KHMER CLASSIC GRID TEMPLATE (តារាងផ្លូវការកម្ពុជា)
+  // ---------------------------------------------------------------------------
+  if (template.layoutId === 'classic') {
+    const gridBorder = `1px solid ${theme.primary}88`
+    const fillerCount = Math.max(0, 7 - doc.items.length)
+
+    return (
+      <div
+        ref={paperRef}
+        className={`invoice-portrait-sheet ${fontClass} relative mx-auto flex flex-col bg-white text-slate-900 shadow-xl ring-1 ring-slate-200/80 select-text`}
+        style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
+      >
+        <div className={`flex flex-1 flex-col ${padClass}`}>
+          {/* Centered Formal Business Header */}
+          <div className="flex flex-col items-center text-center">
+            {template.showLogo && business.logoDataUrl && (
+              <img
+                src={business.logoDataUrl}
+                alt="Logo"
+                className="mb-1.5 h-11 w-auto max-w-[120px] object-contain"
+              />
+            )}
+            <h1 className="text-[17px] font-extrabold text-slate-900 sm:text-[19px]">
+              {business.name || 'ឈ្មោះអាជីវកម្ម'}
+            </h1>
+            {template.showBusinessType && business.businessType && (
+              <p className="mt-0.5 text-[10px] font-medium text-slate-600">
+                {business.businessType}
+              </p>
+            )}
+            {business.address && (
+              <p className="mt-0.5 text-[9.5px] text-slate-600">{business.address}</p>
+            )}
+            {template.showOwnerPhone && business.phone && (
+              <p className="mt-0.5 text-[10px] font-semibold text-slate-800">
+                ទូរស័ព្ទ / Tel: {business.phone}
+                {business.ownerName?.trim() ? ` (${business.ownerName})` : ''}
+              </p>
+            )}
+
+            <div
+              className="mt-2.5 mb-2.5 inline-block border-b-2 pb-0.5 text-[13.5px] font-extrabold tracking-wide"
+              style={{ color: theme.primary, borderColor: theme.primary }}
+            >
+              {docTitleKm} / {docTitleEn}
+            </div>
+          </div>
+
+          {/* Two-Column Meta Row */}
+          <div className="mb-2 flex items-start justify-between gap-2 text-[9.5px] leading-relaxed text-slate-700 sm:text-[10.5px]">
+            <div className="min-w-0 flex-1">
+              <div className="truncate">
+                អតិថិជន | Customer: <strong className="text-slate-900">{doc.customerName || '-'}</strong>
+              </div>
+              <div className="truncate">
+                លេខទូរស័ព្ទ | Phone: <strong className="text-slate-900">{doc.customerPhone || '-'}</strong>
+              </div>
+              {template.showCustomerAddress && doc.customerAddress && (
+                <div className="truncate">ទីតាំង | Address: {doc.customerAddress}</div>
+              )}
+            </div>
+            <div className="shrink-0 text-right whitespace-nowrap">
+              <div>
+                កាលបរិច្ឆេទ | Date: <strong className="text-slate-900">{formatInvoiceDate(doc.date)}</strong>
+              </div>
+              <div>
+                លេខ | No: <strong className="font-sku text-slate-900">{doc.number}</strong>
+              </div>
+              <div className="mt-0.5">{renderStatusPill()}</div>
+            </div>
+          </div>
+
+          {/* Structured Khmer Boxed Table with Seamless Summary Rows */}
+          <table
+            className="w-full border-collapse text-[9.5px] sm:text-[10.5px]"
+            style={{ tableLayout: 'fixed' }}
+          >
+            <colgroup>
+              <col style={{ width: '7%' }} />
+              <col style={{ width: '44%' }} />
+              <col style={{ width: '14%' }} />
+              <col style={{ width: '16.5%' }} />
+              <col style={{ width: '18.5%' }} />
+            </colgroup>
+            <thead>
+              <tr style={{ backgroundColor: theme.softBg, color: theme.primaryDark }}>
+                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
+                  ល.រ<div className="text-[8.5px]">No.</div>
+                </th>
+                <th className="py-1.5 px-2 text-center font-bold" style={{ border: gridBorder }}>
+                  ឈ្មោះទំនិញ {template.showItemCode ? 'និងកូដ' : ''}
+                  <div className="text-[8.5px]">Item &amp; Code</div>
+                </th>
+                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
+                  ចំនួន<div className="text-[8.5px]">Qty</div>
+                </th>
+                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
+                  តម្លៃ<div className="text-[8.5px]">Price</div>
+                </th>
+                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
+                  សរុប<div className="text-[8.5px]">Amount</div>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {doc.items.map((item, idx) => (
+                <tr key={item.id}>
+                  <td
+                    className="py-1.5 px-1 text-center align-middle"
+                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                  >
+                    {idx + 1}
+                  </td>
+                  <td
+                    className="py-1.5 px-2 align-middle"
+                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                  >
+                    <div className="flex items-center gap-2">
+                      {template.showItemImage && item.imageDataUrl && (
+                        <img
+                          src={item.imageDataUrl}
+                          alt={item.name}
+                          className="h-7 w-7 shrink-0 rounded border border-slate-200 object-cover"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold text-slate-900 break-words">{item.name}</div>
+                        {template.showItemCode && item.code && (
+                          <div className="font-sku text-[8.5px]" style={{ color: theme.primary }}>
+                            {item.code}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </td>
+                  <td
+                    className="py-1.5 px-1 text-center align-middle"
+                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                  >
+                    {formatQtyWithUnit(item.qty, item.unit)}
+                  </td>
+                  <td
+                    className="py-1.5 px-1.5 text-right tabular-nums align-middle"
+                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                  >
+                    {formatMoney(item.unitPrice, doc.currency)}
+                  </td>
+                  <td
+                    className="py-1.5 px-1.5 text-right font-bold tabular-nums align-middle"
+                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                  >
+                    {formatMoney(calculateItemAmount(item), doc.currency)}
+                  </td>
+                </tr>
+              ))}
+
+              {Array.from({ length: fillerCount }).map((_, idx) => (
+                <tr key={`fill-${idx}`}>
+                  <td className="h-[22px]" style={{ borderLeft: gridBorder, borderRight: gridBorder }} />
+                  <td className="h-[22px]" style={{ borderRight: gridBorder }} />
+                  <td className="h-[22px]" style={{ borderRight: gridBorder }} />
+                  <td className="h-[22px]" style={{ borderRight: gridBorder }} />
+                  <td className="h-[22px]" style={{ borderRight: gridBorder }} />
+                </tr>
+              ))}
+
+              <tr>
+                <td colSpan={5} className="p-0" style={{ borderTop: gridBorder }} />
+              </tr>
+
+              <tr>
+                <td colSpan={2} className="p-0" />
+                <td
+                  colSpan={2}
+                  className="py-1.5 px-2 text-left font-medium text-slate-700"
+                  style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: gridBorder }}
+                >
+                  សរុបរង / Subtotal
+                </td>
+                <td
+                  className="py-1.5 px-1.5 text-right font-semibold tabular-nums"
+                  style={{ borderRight: gridBorder, borderBottom: gridBorder }}
+                >
+                  {formatMoney(totals.subtotal, doc.currency)}
+                </td>
+              </tr>
+
+              {totals.discountAmount > 0 && (
+                <tr>
+                  <td colSpan={2} className="p-0" />
+                  <td
+                    colSpan={2}
+                    className="py-1.5 px-2 text-left text-rose-600"
+                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    បញ្ចុះតម្លៃ / Discount
+                  </td>
+                  <td
+                    className="py-1.5 px-1.5 text-right font-semibold text-rose-600 tabular-nums"
+                    style={{ borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    -{formatMoney(totals.discountAmount, doc.currency)}
+                  </td>
+                </tr>
+              )}
+
+              {totals.deliveryFee > 0 && (
+                <tr>
+                  <td colSpan={2} className="p-0" />
+                  <td
+                    colSpan={2}
+                    className="py-1.5 px-2 text-left text-slate-700"
+                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    ថ្លៃដឹកជញ្ជូន / Delivery
+                  </td>
+                  <td
+                    className="py-1.5 px-1.5 text-right font-semibold tabular-nums"
+                    style={{ borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    {formatMoney(totals.deliveryFee, doc.currency)}
+                  </td>
+                </tr>
+              )}
+
+              <tr>
+                <td colSpan={2} className="p-0" />
+                <td
+                  colSpan={2}
+                  className="py-2 px-2 text-left font-bold"
+                  style={{
+                    borderLeft: gridBorder,
+                    borderRight: gridBorder,
+                    borderBottom: gridBorder,
+                    backgroundColor: theme.softBg,
+                    color: theme.primaryDark,
+                  }}
+                >
+                  សរុបរួម / Grand Total
+                </td>
+                <td
+                  className="py-2 px-1.5 text-right font-extrabold tabular-nums"
+                  style={{
+                    borderRight: gridBorder,
+                    borderBottom: gridBorder,
+                    backgroundColor: theme.softBg,
+                    color: theme.primary,
+                  }}
+                >
+                  {formatMoney(totals.grandTotal, doc.currency)}
+                </td>
+              </tr>
+
+              {template.showDualCurrency && (
+                <tr>
+                  <td colSpan={2} className="p-0" />
+                  <td
+                    colSpan={2}
+                    className="py-1 px-2 text-left text-[9px] text-slate-500"
+                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    សមមូល (1$={doc.exchangeRate.toLocaleString()}៛)
+                  </td>
+                  <td
+                    className="py-1 px-1.5 text-right text-[9.5px] font-semibold text-slate-600 tabular-nums"
+                    style={{ borderRight: gridBorder, borderBottom: gridBorder }}
+                  >
+                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+
+          <div className="avoid-break mt-3">{renderQrAndNotes()}</div>
+          {renderSignatures()}
+          {renderFooter()}
+        </div>
+      </div>
+    )
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. ONLINE SHOP & DELIVERY CARD TEMPLATE (ហាងអនឡាញ & ដឹកជញ្ជូន)
+  // ---------------------------------------------------------------------------
+  if (template.layoutId === 'card') {
+    return (
+      <div
+        ref={paperRef}
+        className={`invoice-portrait-sheet ${fontClass} relative mx-auto flex flex-col bg-[#F5F8FC] text-slate-900 shadow-xl ring-1 ring-slate-200/80 select-text`}
+        style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
+      >
+        <div className={`flex flex-1 flex-col gap-3 ${padClass}`}>
+          {/* Top Brand Order Card */}
+          <div
+            className="rounded-2xl p-4 text-white shadow-sm"
+            style={{
+              background: `linear-gradient(135deg, ${theme.primary}, ${theme.primaryDark})`,
+            }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {template.showLogo &&
+                  (business.logoDataUrl ? (
+                    <img
+                      src={business.logoDataUrl}
+                      alt="Logo"
+                      className="h-11 w-11 shrink-0 rounded-xl bg-white object-contain p-1"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-[16px] font-extrabold">
+                      {businessInitial}
+                    </div>
+                  ))}
+                <div className="min-w-0">
+                  <h1 className="truncate text-[15px] font-bold sm:text-[16.5px]">
+                    {business.name || 'ឈ្មោះហាងអនឡាញ'}
+                  </h1>
+                  {template.showBusinessType && business.businessType && (
+                    <p className="truncate text-[9.5px] text-white/80">{business.businessType}</p>
+                  )}
+                  {template.showOwnerPhone && business.phone && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-white/95">
+                      Tel: {business.phone}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="shrink-0 text-right">
+                <div className="font-sku rounded-lg bg-white/15 px-2 py-0.5 text-[11px] font-bold">
+                  #{doc.number}
+                </div>
+                <div className="mt-1 text-[9.5px] text-white/80">
+                  {formatInvoiceDate(doc.date)}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between border-t border-white/20 pt-2.5">
+              <div>
+                <div className="text-[9.5px] text-white/80">ទឹកប្រាក់ត្រូវទូទាត់ / TOTAL DUE</div>
+                <div className="text-[18px] font-extrabold tabular-nums">
+                  {formatMoney(totals.grandTotal, doc.currency)}
+                </div>
+              </div>
+              <div className="text-right">
+                {renderStatusPill(true)}
+                {template.showDualCurrency && (
+                  <div className="mt-1 text-[9.5px] text-white/85 tabular-nums">
+                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Delivery Customer Card */}
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+            <div
+              className="mb-1.5 flex items-center gap-1.5 text-[9.5px] font-bold tracking-wider uppercase"
+              style={{ color: theme.primary }}
+            >
+              <Truck className="h-3.5 w-3.5" />
+              <span>ព័ត៌មានអតិថិជន និងការដឹកជញ្ជូន • DELIVERY INFO</span>
+            </div>
+            <div className="grid grid-cols-12 gap-2 text-[10.5px]">
+              <div className="col-span-7 space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-slate-900">
+                  <User className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{doc.customerName || '-'}</span>
+                </div>
+                {template.showCustomerAddress && doc.customerAddress && (
+                  <div className="flex items-start gap-1.5 text-[10px] text-slate-600">
+                    <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-slate-400" />
+                    <span>{doc.customerAddress}</span>
+                  </div>
+                )}
+              </div>
+              <div className="col-span-5 text-right">
+                <div className="text-[9px] text-slate-400">លេខទូរស័ព្ទអតិថិជន</div>
+                <div className="text-[12px] font-extrabold text-slate-900">
+                  {doc.customerPhone || '-'}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Visual Product Cards List (Big Product Photos & SKU Badges!) */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between px-1 text-[10px] font-bold text-slate-500">
+              <span>បញ្ជីទំនិញកម្ម៉ង់ ({doc.items.length} មុខ)</span>
+              <span>សរុបទំនិញ</span>
+            </div>
+
+            {doc.items.map((item, idx) => (
+              <div
+                key={item.id}
+                className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xs"
+              >
+                {template.showItemImage && (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    {item.imageDataUrl ? (
+                      <img
+                        src={item.imageDataUrl}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Package className="h-5 w-5 text-slate-300" />
+                    )}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[9.5px] font-bold text-slate-400">#{idx + 1}</span>
+                    {template.showItemCode && item.code && (
+                      <span
+                        className="font-sku rounded-md px-1.5 py-0.5 text-[9px] font-bold"
+                        style={{ backgroundColor: theme.softBg, color: theme.primary }}
+                      >
+                        {item.code}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-0.5 text-[11px] font-bold leading-snug text-slate-900">
+                    {item.name}
+                  </div>
+                  <div className="mt-0.5 text-[9.5px] text-slate-500">
+                    {formatQtyWithUnit(item.qty, item.unit)} × {formatMoney(item.unitPrice, doc.currency)}
+                  </div>
+                </div>
+
+                <div className="shrink-0 text-right">
+                  <div
+                    className="text-[12px] font-extrabold tabular-nums"
+                    style={{ color: theme.primary }}
+                  >
+                    {formatMoney(calculateItemAmount(item), doc.currency)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Payment Breakdown + QR Card */}
+          <div className="avoid-break rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
+            <div className="grid grid-cols-12 items-center gap-3">
+              <div className="col-span-5">{renderQrAndNotes()}</div>
+              <div className="col-span-7 space-y-1.5 text-[10.5px]">
+                <div className="flex justify-between text-slate-600">
+                  <span>សរុបទំនិញ</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {formatMoney(totals.subtotal, doc.currency)}
+                  </span>
+                </div>
+                {totals.discountAmount > 0 && (
+                  <div className="flex justify-between text-rose-600">
+                    <span>បញ្ចុះតម្លៃ</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatMoney(totals.discountAmount, doc.currency)}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between text-slate-600">
+                  <span>ថ្លៃដឹកជញ្ជូន</span>
+                  <span className="font-semibold text-slate-900 tabular-nums">
+                    {formatMoney(totals.deliveryFee, doc.currency)}
+                  </span>
+                </div>
+                <div
+                  className="mt-2 flex items-center justify-between rounded-xl px-3 py-2 text-white"
+                  style={{ backgroundColor: theme.primary }}
+                >
+                  <span className="text-[10.5px] font-bold">សរុបរួម</span>
+                  <span className="text-[14px] font-extrabold tabular-nums">
+                    {formatMoney(totals.grandTotal, doc.currency)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {business.address && (
+            <div className="text-center text-[9px] text-slate-500">
+              ទីតាំងហាង: {business.address}
+            </div>
+          )}
+
+          {renderFooter()}
+        </div>
+      </div>
+    )
+  }
+
+  // ---------------------------------------------------------------------------
+  // 1. DEFAULT: MODERN STUDIO TEMPLATE (ទំនើបប្រណីត)
+  // ---------------------------------------------------------------------------
   return (
     <div
       ref={paperRef}
@@ -187,7 +1201,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
       style={{
         width: '100%',
         maxWidth: `${paper.maxWidthPx}px`,
-        minHeight: isA5 ? '640px' : '780px',
+        minHeight: sheetMinHeight,
         boxSizing: 'border-box',
       }}
     >
@@ -197,10 +1211,9 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         <div className="w-[28%]" style={{ backgroundColor: theme.secondary }} />
       </div>
 
-      <div className={`flex flex-1 flex-col ${isA5 ? 'px-4 pt-4 pb-4' : 'px-4 pt-5 pb-5 sm:px-6 sm:pt-6'}`}>
+      <div className={`flex flex-1 flex-col ${padClass}`}>
         {/* Asymmetric Executive Header */}
         <div className="flex items-start justify-between gap-3">
-          {/* Left: Business Identity */}
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             {template.showLogo &&
               (business.logoDataUrl ? (
@@ -256,13 +1269,12 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Right: Document Title & Metadata Badge */}
           <div className="shrink-0 text-right">
             <div
               className="inline-block rounded-lg px-2.5 py-1 text-[10.5px] font-bold tracking-wide text-white shadow-xs sm:text-[11.5px]"
               style={{ backgroundColor: theme.primary }}
             >
-              {isQuotation ? 'សម្រង់តម្លៃ • QUOTE' : 'វិក្កយបត្រ • INVOICE'}
+              {docTitleKm} • {docTitleEn}
             </div>
 
             <div className="font-sku mt-1.5 text-[12px] font-bold text-slate-900 sm:text-[13px]">
@@ -272,19 +1284,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               ថ្ងៃទី: <span className="font-medium text-slate-700">{formatInvoiceDate(doc.date)}</span>
             </div>
 
-            {!isQuotation && template.showPaidStamp && (
-              <div className="mt-1">
-                <span
-                  className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
-                    doc.status === 'paid'
-                      ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
-                      : 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
-                  }`}
-                >
-                  {doc.status === 'paid' ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
-                </span>
-              </div>
-            )}
+            <div className="mt-1">{renderStatusPill()}</div>
           </div>
         </div>
 
@@ -331,7 +1331,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
         </div>
 
-        {/* Modern Product Table with Photo & SKU Item Code */}
+        {/* Modern Product Table */}
         <div className="mt-3.5 overflow-hidden rounded-xl border" style={{ borderColor: theme.border }}>
           <table className="w-full border-collapse text-[9.5px] sm:text-[10.5px]" style={{ tableLayout: 'fixed' }}>
             <colgroup>
@@ -358,10 +1358,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               {doc.items.map((item, idx) => {
                 const lineAmount = calculateItemAmount(item)
                 return (
-                  <tr
-                    key={item.id}
-                    className={idx % 2 === 1 ? 'bg-slate-50/75' : 'bg-white'}
-                  >
+                  <tr key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/75' : 'bg-white'}>
                     <td className="py-2 px-1 text-center font-medium text-slate-500 align-middle">
                       {idx + 1}
                     </td>
@@ -419,35 +1416,10 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </table>
         </div>
 
-        {/* Lower Split Section: Notes & QR (Left) + Totals Box (Right) */}
+        {/* Lower Split Section */}
         <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-3">
-          {/* Left: Payment QR & Notes */}
-          <div className="col-span-6 space-y-2">
-            {template.showQrCode && business.qrDataUrl && (
-              <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
-                <img
-                  src={business.qrDataUrl}
-                  alt="Payment QR"
-                  className="h-16 w-16 shrink-0 rounded-lg bg-white object-contain p-0.5"
-                />
-                <div className="text-[8.5px] leading-snug text-slate-600">
-                  <div className="font-bold text-slate-800">ទូទាត់តាម QR</div>
-                  <div>{business.qrLabel}</div>
-                </div>
-              </div>
-            )}
+          <div className="col-span-6">{renderQrAndNotes()}</div>
 
-            {doc.notes?.trim() && (
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5 text-[9.5px] leading-relaxed text-slate-600">
-                <div className="mb-0.5 text-[8.5px] font-bold tracking-wider text-slate-500 uppercase">
-                  កំណត់សម្គាល់ • NOTE
-                </div>
-                {doc.notes}
-              </div>
-            )}
-          </div>
-
-          {/* Right: Summary Totals Card */}
           <div className="col-span-6">
             <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50/60">
               <div className="space-y-1.5 px-3 py-2.5 text-[10px]">
@@ -480,11 +1452,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                 )}
               </div>
 
-              {/* Bold Brand Grand Total Bar */}
-              <div
-                className="px-3 py-2.5 text-white"
-                style={{ backgroundColor: theme.primary }}
-              >
+              <div className="px-3 py-2.5 text-white" style={{ backgroundColor: theme.primary }}>
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-[10.5px] font-semibold">សរុបរួម / Grand Total</span>
                   <span className="text-[13.5px] font-extrabold tabular-nums sm:text-[14.5px]">
@@ -501,33 +1469,8 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
         </div>
 
-        {/* Optional Signatures Row */}
-        {template.showSignatures && (
-          <div className="avoid-break mt-auto pt-8">
-            <div className="grid grid-cols-2 gap-6 px-4 text-center text-[9.5px] text-slate-500">
-              <div>
-                <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
-                <div className="font-semibold text-slate-700">ហត្ថលេខាអ្នកទទួល</div>
-                <div className="text-[8.5px]">Customer Signature</div>
-              </div>
-              <div>
-                <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
-                <div className="font-semibold text-slate-700">អ្នកចេញវិក្កយបត្រ</div>
-                <div className="text-[8.5px]">Authorized Signature</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Footer Thank-You Strip */}
-        <div
-          className={`${template.showSignatures ? 'mt-5' : 'mt-auto pt-6'} flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[9.5px] text-slate-500`}
-        >
-          <span className="font-medium text-slate-700">
-            {business.footerKm || 'សូមអរគុណដែលបានគាំទ្រ!'}
-          </span>
-          <span>{business.footerEn || 'Thank you for your business!'}</span>
-        </div>
+        {renderSignatures()}
+        {renderFooter()}
       </div>
     </div>
   )

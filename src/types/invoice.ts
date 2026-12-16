@@ -3,6 +3,7 @@ export type DocType = 'invoice' | 'quotation'
 export type DocStatus = 'unpaid' | 'paid'
 export type DiscountType = 'amount' | 'percent'
 export type PaperSize = 'A4' | 'A5' | '80mm'
+export type InvoiceLayoutId = 'modern' | 'corporate' | 'minimal' | 'classic' | 'card'
 export type TemplateThemeId = 'blue' | 'sky' | 'navy' | 'emerald' | 'charcoal'
 export type AppTab = 'documents' | 'products' | 'customers' | 'settings'
 
@@ -30,6 +31,7 @@ export interface BusinessProfile {
 }
 
 export interface TemplateConfig {
+  layoutId: InvoiceLayoutId
   themeId: TemplateThemeId
   paperSize: PaperSize // Always portrait orientation
   fontStyle: 'modern' | 'classic'
@@ -174,6 +176,42 @@ export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
     softBg: '#F8FAFC',
     border: '#CBD5E1',
     badgeText: '#1E293B',
+  },
+}
+
+export const INVOICE_LAYOUTS: Record<
+  InvoiceLayoutId,
+  { id: InvoiceLayoutId; nameKm: string; nameEn: string; descKm: string }
+> = {
+  modern: {
+    id: 'modern',
+    nameKm: 'ទំនើបប្រណីត',
+    nameEn: 'Modern Studio',
+    descKm: 'ក្បាលពីរផ្នែក ស្អាតទាន់សម័យ',
+  },
+  corporate: {
+    id: 'corporate',
+    nameKm: 'ក្រុមហ៊ុនផ្លូវការ',
+    nameEn: 'Corporate Banner',
+    descKm: 'ក្បាលពណ៌ពេញ ផ្លូវការសម្រាប់ក្រុមហ៊ុន',
+  },
+  minimal: {
+    id: 'minimal',
+    nameKm: 'សាមញ្ញសន្សំទឹកថ្នាំ',
+    nameEn: 'Clean Minimal',
+    descKm: 'ស្អាតស្រឡះ សន្សំទឹកថ្នាំព្រីន',
+  },
+  classic: {
+    id: 'classic',
+    nameKm: 'តារាងផ្លូវការកម្ពុជា',
+    nameEn: 'Khmer Classic Grid',
+    descKm: 'ក្បាលកណ្តាល តារាងបន្ទាត់ច្បាស់លាស់',
+  },
+  card: {
+    id: 'card',
+    nameKm: 'ហាងអនឡាញ & ដឹកជញ្ជូន',
+    nameEn: 'Online Shop Card',
+    descKm: 'បង្ហាញរូបទំនិញធំៗ ច្បាស់លើទូរស័ព្ទ',
   },
 }
 

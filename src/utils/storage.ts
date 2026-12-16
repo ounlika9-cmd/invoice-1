@@ -1,7 +1,9 @@
 import {
+  INVOICE_LAYOUTS,
   TEMPLATE_THEMES,
   type AppData,
   type BusinessProfile,
+  type InvoiceLayoutId,
   type TemplateConfig,
   type TemplateThemeId,
 } from '../types/invoice'
@@ -34,6 +36,7 @@ export const DEFAULT_BUSINESS: BusinessProfile = {
 }
 
 export const DEFAULT_TEMPLATE: TemplateConfig = {
+  layoutId: 'modern',
   themeId: 'blue',
   paperSize: 'A4',
   fontStyle: 'modern',
@@ -54,6 +57,13 @@ function normalizeThemeId(themeId?: string): TemplateThemeId {
     return themeId as TemplateThemeId
   }
   return 'blue'
+}
+
+function normalizeLayoutId(layoutId?: string): InvoiceLayoutId {
+  if (layoutId && layoutId in INVOICE_LAYOUTS) {
+    return layoutId as InvoiceLayoutId
+  }
+  return 'modern'
 }
 
 export function createEmptyData(): AppData {
@@ -85,6 +95,7 @@ export function loadAppData(): AppData {
           template: {
             ...DEFAULT_TEMPLATE,
             ...(prevParsed.template || {}),
+            layoutId: normalizeLayoutId(prevParsed.template?.layoutId),
             themeId: 'blue',
           },
           products: Array.isArray(prevParsed.products) ? prevParsed.products : [],
@@ -103,6 +114,7 @@ export function loadAppData(): AppData {
       template: {
         ...DEFAULT_TEMPLATE,
         ...(parsed.template || {}),
+        layoutId: normalizeLayoutId(parsed.template?.layoutId),
         themeId: normalizeThemeId(parsed.template?.themeId),
       },
       products: Array.isArray(parsed.products) ? parsed.products : [],
@@ -181,6 +193,7 @@ export function parseBackupJson(text: string): AppData {
     template: {
       ...DEFAULT_TEMPLATE,
       ...(parsed.template || {}),
+      layoutId: normalizeLayoutId(parsed.template?.layoutId),
       themeId: normalizeThemeId(parsed.template?.themeId),
     },
     products: Array.isArray(parsed.products) ? parsed.products : [],
