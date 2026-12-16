@@ -91,24 +91,31 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
       {/* Top Hero Business Banner (Blue & White) */}
       <div className="mb-5 rounded-2xl bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 p-4 text-white shadow-md shadow-blue-900/15 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
-              Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
-            </span>
-            <h1 className="mt-1.5 truncate text-[19px] font-bold sm:text-[22px]">
-              {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
-            </h1>
-            {businessType ? (
-              <p className="mt-0.5 truncate text-[12px] text-blue-100">{businessType}</p>
-            ) : !businessName ? (
-              <button
-                type="button"
-                onClick={onOpenSettings}
-                className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-white/25"
-              >
-                ចុចទីនេះដើម្បីកំណត់ឈ្មោះហាង ទីតាំង និងលេខទូរស័ព្ទ →
-              </button>
-            ) : null}
+          <div className="flex min-w-0 items-start gap-3">
+            <img
+              src="/logo-192.png"
+              alt="Invoice KH"
+              className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
+            />
+            <div className="min-w-0">
+              <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
+              </span>
+              <h1 className="mt-1 truncate text-[18px] font-bold sm:text-[21px]">
+                {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
+              </h1>
+              {businessType ? (
+                <p className="mt-0.5 truncate text-[12px] text-blue-100">{businessType}</p>
+              ) : !businessName ? (
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-white/15 px-2.5 py-1 text-[11.5px] font-semibold text-white transition hover:bg-white/25"
+                >
+                  ចុចទីនេះដើម្បីកំណត់ឈ្មោះហាង ទីតាំង និងលេខទូរស័ព្ទ →
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <button

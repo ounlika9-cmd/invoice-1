@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { FileText, Package, Plus, Receipt, Settings, Users } from 'lucide-react'
+import { FileText, Package, Plus, Settings, Users } from 'lucide-react'
 import { CustomersTab } from './components/CustomersTab'
 import { DocumentEditorModal } from './components/DocumentEditorModal'
 import { DocumentsTab } from './components/DocumentsTab'
@@ -263,9 +263,11 @@ export default function App() {
       {/* Desktop / Tablet Original Brand Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-blue-800 text-white shadow-sm">
-            <Receipt className="h-5 w-5" />
-          </div>
+          <img
+            src="/logo-192.png"
+            alt="Invoice KH Logo"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-blue-200/70"
+          />
           <div className="min-w-0">
             <div className="truncate text-[16px] font-extrabold tracking-tight text-slate-900">
               Invoice KH
