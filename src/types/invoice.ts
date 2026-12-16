@@ -54,6 +54,8 @@ export interface Product {
   unit: string
   unitPrice: number
   currency: Currency
+  stockQty: number // ចំនួនទំនិញក្នុងស្តុក
+  lowStockAlert?: number // ដាស់តឿនពេលស្តុកជិតអស់
   imageDataUrl?: string
   category?: string
   createdAt: string

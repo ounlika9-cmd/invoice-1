@@ -66,6 +66,26 @@ function normalizeLayoutId(layoutId?: string): InvoiceLayoutId {
   return 'modern'
 }
 
+function normalizeProducts(raw: unknown): AppData['products'] {
+  if (!Array.isArray(raw)) return []
+  return raw.map((item) => {
+    const p = item as Partial<AppData['products'][number]>
+    return {
+      id: p.id || `prd_${Math.random().toString(36).slice(2, 8)}`,
+      code: p.code || '',
+      name: p.name || '',
+      unit: p.unit || '',
+      unitPrice: Number(p.unitPrice) || 0,
+      currency: p.currency === 'USD' ? 'USD' : 'KHR',
+      stockQty: Number.isFinite(Number(p.stockQty)) ? Math.max(0, Number(p.stockQty)) : 0,
+      lowStockAlert: Number.isFinite(Number(p.lowStockAlert)) ? Math.max(0, Number(p.lowStockAlert)) : 5,
+      imageDataUrl: p.imageDataUrl,
+      category: p.category || '',
+      createdAt: p.createdAt || new Date().toISOString(),
+    }
+  })
+}
+
 export function createEmptyData(): AppData {
   return {
     version: 4,
@@ -98,7 +118,7 @@ export function loadAppData(): AppData {
             layoutId: normalizeLayoutId(prevParsed.template?.layoutId),
             themeId: 'blue',
           },
-          products: Array.isArray(prevParsed.products) ? prevParsed.products : [],
+          products: normalizeProducts(prevParsed.products),
           customers: Array.isArray(prevParsed.customers) ? prevParsed.customers : [],
           documents: Array.isArray(prevParsed.documents) ? prevParsed.documents : [],
         }
@@ -117,7 +137,7 @@ export function loadAppData(): AppData {
         layoutId: normalizeLayoutId(parsed.template?.layoutId),
         themeId: normalizeThemeId(parsed.template?.themeId),
       },
-      products: Array.isArray(parsed.products) ? parsed.products : [],
+      products: normalizeProducts(parsed.products),
       customers: Array.isArray(parsed.customers) ? parsed.customers : [],
       documents: Array.isArray(parsed.documents) ? parsed.documents : [],
     }

@@ -65,11 +65,31 @@ export default function App() {
         : [savedDoc, ...prev.documents]
 
       let nextBusiness = prev.business
+      let nextProducts = prev.products
       if (!exists) {
         nextBusiness =
           savedDoc.type === 'quotation'
             ? { ...prev.business, nextQuotationNumber: prev.business.nextQuotationNumber + 1 }
             : { ...prev.business, nextInvoiceNumber: prev.business.nextInvoiceNumber + 1 }
+
+        // Automatically deduct sold quantities from Stock when creating a new Invoice
+        if (savedDoc.type === 'invoice') {
+          const deductById = new Map<string, number>()
+          const deductByCode = new Map<string, number>()
+          for (const it of savedDoc.items) {
+            if (it.productId) {
+              deductById.set(it.productId, (deductById.get(it.productId) ?? 0) + it.qty)
+            } else if (it.code?.trim()) {
+              const key = it.code.trim().toUpperCase()
+              deductByCode.set(key, (deductByCode.get(key) ?? 0) + it.qty)
+            }
+          }
+          nextProducts = prev.products.map((p) => {
+            const d = deductById.get(p.id) ?? deductByCode.get(p.code.trim().toUpperCase()) ?? 0
+            if (d <= 0) return p
+            return { ...p, stockQty: Math.max(0, p.stockQty - d) }
+          })
+        }
       }
 
       let nextCustomers = prev.customers
@@ -88,6 +108,7 @@ export default function App() {
       return {
         ...prev,
         business: nextBusiness,
+        products: nextProducts,
         customers: nextCustomers,
         documents: nextDocuments,
       }
@@ -180,6 +201,15 @@ export default function App() {
       products: prev.products.filter((p) => p.id !== id),
     }))
     showToast('បានលុបទំនិញរួចរាល់')
+  }
+
+  const handleAdjustStock = (productId: string, delta: number) => {
+    setData((prev) => ({
+      ...prev,
+      products: prev.products.map((p) =>
+        p.id === productId ? { ...p, stockQty: Math.max(0, p.stockQty + delta) } : p
+      ),
+    }))
   }
 
   const handleSaveCustomer = (customer: Customer) => {
@@ -334,6 +364,7 @@ export default function App() {
             business={data.business}
             onSaveProduct={handleSaveProduct}
             onDeleteProduct={handleDeleteProduct}
+            onAdjustStock={handleAdjustStock}
             onQuickInvoiceProduct={(product) =>
               setEditor({
                 open: true,
@@ -453,6 +484,7 @@ export default function App() {
           customers={data.customers}
           onClose={() => setEditor((prev) => ({ ...prev, open: false }))}
           onSave={handleSaveDoc}
+          onSaveScannedProduct={handleSaveProduct}
           onToast={showToast}
         />
       )}

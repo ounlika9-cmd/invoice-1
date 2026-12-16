@@ -1,11 +1,15 @@
 import React, { useMemo, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   Barcode,
   Camera,
   FilePlus2,
+  Minus,
   Package,
   Pencil,
   Plus,
+  QrCode,
+  ScanLine,
   Search,
   Trash2,
   X,
@@ -13,12 +17,15 @@ import {
 import type { BusinessProfile, Currency, Product } from '../types/invoice'
 import { formatDocNumber, formatMoney, generateId } from '../utils/format'
 import { compressImageFile } from '../utils/storage'
+import { ImageProductScannerModal } from './ImageProductScannerModal'
+import { ProductLabelModal } from './ProductLabelModal'
 
 interface ProductsTabProps {
   products: Product[]
   business: BusinessProfile
   onSaveProduct: (product: Product, isNew: boolean) => void
   onDeleteProduct: (id: string) => void
+  onAdjustStock: (productId: string, delta: number) => void
   onQuickInvoiceProduct: (product: Product) => void
   onToast: (message: string) => void
 }
@@ -28,11 +35,15 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
   business,
   onSaveProduct,
   onDeleteProduct,
+  onAdjustStock,
   onQuickInvoiceProduct,
   onToast,
 }) => {
   const [query, setQuery] = useState('')
+  const [stockFilter, setStockFilter] = useState<'all' | 'in_stock' | 'low'>('all')
   const [modalOpen, setModalOpen] = useState(false)
+  const [scannerOpen, setScannerOpen] = useState(false)
+  const [labelProduct, setLabelProduct] = useState<Product | null>(null)
   const [editing, setEditing] = useState<Product | null>(null)
 
   const [code, setCode] = useState('')
@@ -40,6 +51,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
   const [unit, setUnit] = useState('')
   const [unitPrice, setUnitPrice] = useState<number>(0)
   const [currency, setCurrency] = useState<Currency>(business.defaultCurrency)
+  const [stockQty, setStockQty] = useState<number>(0)
+  const [lowStockAlert, setLowStockAlert] = useState<number>(5)
   const [category, setCategory] = useState('')
   const [imageDataUrl, setImageDataUrl] = useState('')
   const photoInputRef = useRef<HTMLInputElement>(null)
@@ -51,6 +64,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     setUnit(business.quickUnits[0] ?? '')
     setUnitPrice(0)
     setCurrency(business.defaultCurrency)
+    setStockQty(0)
+    setLowStockAlert(5)
     setCategory('')
     setImageDataUrl('')
     setModalOpen(true)
@@ -63,6 +78,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     setUnit(p.unit)
     setUnitPrice(p.unitPrice)
     setCurrency(p.currency)
+    setStockQty(p.stockQty)
+    setLowStockAlert(p.lowStockAlert ?? 5)
     setCategory(p.category || '')
     setImageDataUrl(p.imageDataUrl || '')
     setModalOpen(true)
@@ -90,6 +107,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
       unit: unit.trim(),
       unitPrice: Math.max(0, Number(unitPrice) || 0),
       currency,
+      stockQty: Math.max(0, Number(stockQty) || 0),
+      lowStockAlert: Math.max(0, Number(lowStockAlert) || 0),
       category: category.trim(),
       imageDataUrl: imageDataUrl || undefined,
       createdAt: editing?.createdAt ?? new Date().toISOString(),
@@ -98,152 +117,298 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     setModalOpen(false)
   }
 
+  const stockSummary = useMemo(() => {
+    let totalUnits = 0
+    let lowCount = 0
+    for (const p of products) {
+      totalUnits += p.stockQty
+      if (p.stockQty <= (p.lowStockAlert ?? 5)) lowCount++
+    }
+    return { totalUnits, lowCount }
+  }, [products])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return products
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      const threshold = p.lowStockAlert ?? 5
+      if (stockFilter === 'in_stock' && p.stockQty <= 0) return false
+      if (stockFilter === 'low' && p.stockQty > threshold) return false
+      if (!q) return true
+      return (
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
         (p.category || '').toLowerCase().includes(q)
-    )
-  }, [products, query])
+      )
+    })
+  }, [products, query, stockFilter])
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 pt-5 pb-28 md:pb-10">
       {/* Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[12px] font-medium text-blue-600">
-            បញ្ជីទំនិញ និងលេខកូដអីវ៉ាន់ ({products.length} មុខ)
+            គ្រប់គ្រងស្តុក រូបភាពមានលេខកូដ និងស្កេនរូបភាពទំនិញ
           </p>
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900">
-            ស្តុកទំនិញ • Products
+            ស្តុកទំនិញ • Stock &amp; Scan
           </h1>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13.5px] font-semibold text-white shadow-sm shadow-blue-900/15 transition hover:bg-blue-700 active:scale-[0.98]"
-        >
-          <Plus className="h-4 w-4" />
-          <span>បន្ថែមទំនិញថ្មី</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-[13px] font-bold text-blue-700 transition hover:bg-blue-100 active:scale-[0.98]"
+          >
+            <ScanLine className="h-4 w-4" />
+            <span>ស្កេនរូបភាព</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-[13px] font-semibold text-white shadow-sm shadow-blue-900/15 transition hover:bg-blue-700 active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" />
+            <span>បន្ថែមទំនិញ</span>
+          </button>
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="relative mb-5">
-        <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="ស្វែងរកតាមលេខកូដអីវ៉ាន់ (ឧ. SP-101) ឈ្មោះ ឬប្រភេទទំនិញ..."
-          className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
-        />
+      {/* Stock Overview Cards */}
+      <div className="mb-4 grid grid-cols-3 gap-2.5">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+          <div className="text-[11px] font-medium text-slate-500">មុខទំនិញសរុប</div>
+          <div className="mt-0.5 text-[19px] font-extrabold text-slate-900 tabular-nums">
+            {products.length}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+          <div className="text-[11px] font-medium text-slate-500">ចំនួនស្តុកសរុប</div>
+          <div className="mt-0.5 text-[19px] font-extrabold text-blue-700 tabular-nums">
+            {stockSummary.totalUnits.toLocaleString()}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
+          <div className="text-[11px] font-medium text-slate-500">ស្តុកជិតអស់ / អស់</div>
+          <div
+            className={`mt-0.5 text-[19px] font-extrabold tabular-nums ${
+              stockSummary.lowCount > 0 ? 'text-rose-600' : 'text-emerald-600'
+            }`}
+          >
+            {stockSummary.lowCount}
+          </div>
+        </div>
+      </div>
+
+      {/* Search & Stock Filters */}
+      <div className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="ស្វែងរកតាមលេខកូដអីវ៉ាន់ (ឧ. P-001) ឈ្មោះ ឬប្រភេទទំនិញ..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+          />
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          {[
+            { id: 'all' as const, label: 'ទាំងអស់' },
+            { id: 'in_stock' as const, label: 'មានស្តុក' },
+            { id: 'low' as const, label: 'ជិតអស់ / អស់' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setStockFilter(tab.id)}
+              className={`rounded-xl px-3 py-2 text-[12px] font-semibold transition ${
+                stockFilter === tab.id
+                  ? 'bg-blue-600 text-white shadow-xs'
+                  : 'border border-slate-200 bg-white text-slate-600 hover:bg-blue-50 hover:text-blue-700'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Product Grid */}
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-slate-300 bg-white py-14 text-center">
-          <Package className="mx-auto mb-3 h-10 w-10 text-slate-400" />
+        <div className="rounded-2xl border border-dashed border-blue-200 bg-white py-12 text-center">
+          <Package className="mx-auto mb-3 h-10 w-10 text-blue-400" />
           <p className="text-[14px] font-medium text-slate-600">
-            {query ? 'រកមិនឃើញទំនិញដែលត្រូវគ្នាទេ' : 'មិនទាន់មានទំនិញក្នុងបញ្ជីនៅឡើយទេ'}
+            {query || stockFilter !== 'all'
+              ? 'រកមិនឃើញទំនិញដែលត្រូវគ្នាទេ'
+              : 'មិនទាន់មានទំនិញក្នុងស្តុកនៅឡើយទេ'}
           </p>
-          <button
-            type="button"
-            onClick={openCreate}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white"
-          >
-            <Plus className="h-4 w-4" />
-            <span>បន្ថែមទំនិញដំបូង</span>
-          </button>
+          <p className="mt-1 text-[12px] text-slate-400">
+            អ្នកអាចបន្ថែមទំនិញថ្មី ឬបញ្ចូលរូបភាពដែលមានឈ្មោះ និងលេខកូដដើម្បីស្កេនចូលស្តុកភ្លាមៗ!
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-[13px] font-bold text-blue-700 hover:bg-blue-100"
+            >
+              <ScanLine className="h-4 w-4" />
+              <span>ស្កេនបញ្ចូលពីរូបភាព</span>
+            </button>
+            <button
+              type="button"
+              onClick={openCreate}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-blue-700"
+            >
+              <Plus className="h-4 w-4" />
+              <span>បន្ថែមទំនិញដំបូង</span>
+            </button>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {filtered.map((p) => (
-            <div
-              key={p.id}
-              className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-blue-300 hover:shadow-md"
-            >
-              <div className="flex gap-3">
-                {/* Product Thumbnail */}
-                <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                  {p.imageDataUrl ? (
-                    <img
-                      src={p.imageDataUrl}
-                      alt={p.name}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <Package className="h-8 w-8 text-slate-300" />
-                  )}
-                </div>
+          {filtered.map((p) => {
+            const isOut = p.stockQty <= 0
+            const isLow = !isOut && p.stockQty <= (p.lowStockAlert ?? 5)
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-sku inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200/80">
-                      <Barcode className="h-3 w-3" />
-                      {p.code}
-                    </span>
+            return (
+              <div
+                key={p.id}
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-blue-300 hover:shadow-md"
+              >
+                <div className="flex gap-3">
+                  {/* Product Thumbnail with Code Badge */}
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                    {p.imageDataUrl ? (
+                      <img
+                        src={p.imageDataUrl}
+                        alt={p.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Package className="h-8 w-8 text-slate-300" />
+                    )}
+                  </div>
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(p)}
-                        aria-label="កែទំនិញ"
-                        className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteProduct(p.id)}
-                        aria-label="លុបទំនិញ"
-                        className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-sku inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 ring-1 ring-blue-200/80">
+                        <Barcode className="h-3 w-3" />
+                        {p.code}
+                      </span>
+
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => openEdit(p)}
+                          aria-label="កែទំនិញ"
+                          className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteProduct(p.id)}
+                          aria-label="លុបទំនិញ"
+                          className="rounded-lg p-1.5 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900">
+                      {p.name}
+                    </h3>
+
+                    <div className="mt-1 text-[15px] font-extrabold text-blue-700 tabular-nums">
+                      {formatMoney(p.unitPrice, p.currency)}
+                      {p.unit && (
+                        <span className="ml-1 text-[11.5px] font-normal text-slate-500">
+                          / {p.unit}
+                        </span>
+                      )}
                     </div>
                   </div>
+                </div>
 
-                  <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-semibold leading-snug text-slate-900">
-                    {p.name}
-                  </h3>
-
-                  <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-slate-500">
-                    {p.category && (
-                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">
-                        {p.category}
+                {/* Live Stock Quantity Adjuster Bar */}
+                <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70">
+                  <div className="flex items-center gap-1.5 text-[12px]">
+                    {(isOut || isLow) && <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />}
+                    <span className="font-medium text-slate-600">ស្តុក៖</span>
+                    <span
+                      className={`font-extrabold tabular-nums ${
+                        isOut
+                          ? 'text-rose-600'
+                          : isLow
+                            ? 'text-amber-600'
+                            : 'text-emerald-700'
+                      }`}
+                    >
+                      {p.stockQty} {p.unit}
+                    </span>
+                    {isOut && (
+                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                        អស់ស្តុក
                       </span>
                     )}
-                    {p.unit && <span>ឯកតា: {p.unit}</span>}
+                    {isLow && (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                        ជិតអស់
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onAdjustStock(p.id, -1)}
+                      disabled={p.stockQty <= 0}
+                      aria-label="ដកស្តុក 1"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                    >
+                      <Minus className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAdjustStock(p.id, 1)}
+                      aria-label="បន្ថែមស្តុក 1"
+                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
                   </div>
                 </div>
-              </div>
 
-              <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-2.5">
-                <div className="text-[16px] font-bold text-blue-700 tabular-nums">
-                  {formatMoney(p.unitPrice, p.currency)}
-                  {p.unit && (
-                    <span className="ml-1 text-[11.5px] font-normal text-slate-500">
-                      / {p.unit}
-                    </span>
-                  )}
+                {/* Action Footer: Labeled Image Generator + Quick Invoice */}
+                <div className="mt-2.5 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setLabelProduct(p)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white py-2 text-[12px] font-bold text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+                  >
+                    <QrCode className="h-3.5 w-3.5 text-blue-600" />
+                    <span>រូបមានឈ្មោះ &amp; កូដ</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onQuickInvoiceProduct(p)}
+                    className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-50 py-2 text-[12px] font-bold text-blue-700 ring-1 ring-blue-200/80 transition hover:bg-blue-100"
+                  >
+                    <FilePlus2 className="h-3.5 w-3.5" />
+                    <span>ចេញវិក្កយបត្រ</span>
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => onQuickInvoiceProduct(p)}
-                  className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 transition hover:bg-blue-100"
-                >
-                  <FilePlus2 className="h-3.5 w-3.5" />
-                  <span>ចេញវិក្កយបត្រ</span>
-                </button>
               </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -260,7 +425,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-[16.5px] font-bold text-slate-900">
-                {editing ? 'កែសម្រួលព័ត៌មានទំនិញ' : 'បន្ថែមទំនិញថ្មី (មានរូបភាព និងកូដ)'}
+                {editing ? 'កែសម្រួលព័ត៌មានទំនិញក្នុងស្តុក' : 'បន្ថែមទំនិញចូលស្តុក'}
               </h3>
               <button
                 type="button"
@@ -286,9 +451,11 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               </div>
 
               <div className="flex-1">
-                <div className="text-[13px] font-semibold text-slate-800">រូបភាពទំនិញ (Product Photo)</div>
+                <div className="text-[13px] font-semibold text-slate-800">
+                  រូបភាពទំនិញ (Product Photo)
+                </div>
                 <p className="text-[11.5px] text-slate-500">
-                  បង្ហាញលើវិក្កយបត្រ ដើម្បីងាយស្រួលផ្ទៀងផ្ទាត់អីវ៉ាន់
+                  ប្រើសម្រាប់បង្ហាញលើវិក្កយបត្រ និងបង្កើតរូបភាពមានឈ្មោះ &amp; លេខកូដ
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <button
@@ -315,7 +482,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   accept="image/*"
                   className="hidden"
                   onChange={(e) => {
-                    handlePhotoUpload(e.target.files?.[0])
+                    void handlePhotoUpload(e.target.files?.[0])
                     e.target.value = ''
                   }}
                 />
@@ -326,14 +493,14 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-slate-600">
-                    លេខកូដអីវ៉ាន់ (Item Code / SKU) *
+                    លេខកូដអីវ៉ាន់ (Item Code) *
                   </label>
                   <input
                     type="text"
                     required
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="SP-105"
+                    placeholder="P-001"
                     className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 uppercase outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
@@ -346,7 +513,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="ភេសជ្ជៈ / គ្រឿងសម្អាង..."
+                    placeholder="ភេសជ្ជៈ / សម្លៀកបំពាក់..."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
@@ -361,9 +528,39 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="ឧ. កាហ្វេគ្រាប់លីង 500g"
+                  placeholder="ឧ. អាវយឺតកប្បាស / កាហ្វេគ្រាប់..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
+                    ចំនួនក្នុងស្តុក (Stock Qty)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={stockQty}
+                    onChange={(e) => setStockQty(Math.max(0, parseInt(e.target.value, 10) || 0))}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-bold text-blue-700 outline-none focus:border-blue-600 focus:bg-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
+                    ដាស់តឿនពេលស្តុកតិចជាង
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={lowStockAlert}
+                    onChange={(e) =>
+                      setLowStockAlert(Math.max(0, parseInt(e.target.value, 10) || 0))
+                    }
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-12 gap-2.5">
@@ -391,7 +588,9 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                 </div>
 
                 <div className="col-span-3">
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">រូបិយប័ណ្ណ</label>
+                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
+                    រូបិយប័ណ្ណ
+                  </label>
                   <select
                     value={currency}
                     onChange={(e) => setCurrency(e.target.value as Currency)}
@@ -427,10 +626,37 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               type="submit"
               className="mt-5 w-full rounded-xl bg-blue-600 py-3 text-[14.5px] font-semibold text-white shadow-sm transition hover:bg-blue-700"
             >
-              រក្សាទុកទំនិញ
+              រក្សាទុកទំនិញក្នុងស្តុក
             </button>
           </form>
         </div>
+      )}
+
+      {/* Labeled Product Image Card Generator Modal */}
+      {labelProduct && (
+        <ProductLabelModal
+          product={labelProduct}
+          businessName={business.name}
+          onClose={() => setLabelProduct(null)}
+          onToast={onToast}
+        />
+      )}
+
+      {/* Scan Product by Uploading Image Modal */}
+      {scannerOpen && (
+        <ImageProductScannerModal
+          mode="stock"
+          products={products}
+          business={business}
+          onClose={() => setScannerOpen(false)}
+          onSaveScannedToStock={onSaveProduct}
+          onAdjustStock={onAdjustStock}
+          onPickForInvoice={(picked) => {
+            const matched = products.find((p) => p.id === picked.productId)
+            if (matched) onQuickInvoiceProduct(matched)
+          }}
+          onToast={onToast}
+        />
       )}
     </div>
   )

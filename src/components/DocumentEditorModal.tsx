@@ -9,6 +9,7 @@ import {
   Phone,
   Plus,
   Save,
+  ScanLine,
   Search,
   Trash2,
   Truck,
@@ -37,6 +38,7 @@ import {
   todayIsoDate,
 } from '../utils/format'
 import { compressImageFile } from '../utils/storage'
+import { ImageProductScannerModal } from './ImageProductScannerModal'
 
 interface DocumentEditorModalProps {
   mode: 'create' | 'edit'
@@ -49,6 +51,7 @@ interface DocumentEditorModalProps {
   customers: Customer[]
   onClose: () => void
   onSave: (doc: InvoiceDoc, saveNewCustomer: boolean) => void
+  onSaveScannedProduct?: (product: Product, isNew: boolean) => void
   onToast: (message: string) => void
 }
 
@@ -63,6 +66,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   customers,
   onClose,
   onSave,
+  onSaveScannedProduct,
   onToast,
 }) => {
   const isEditing = mode === 'edit' && Boolean(initialDoc)
@@ -95,6 +99,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   const [saveNewCustomer, setSaveNewCustomer] = useState<boolean>(!presetCustomer && !initialDoc)
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false)
   const [showProductPicker, setShowProductPicker] = useState<boolean>(false)
+  const [showImageScanner, setShowImageScanner] = useState<boolean>(false)
   const [productSearch, setProductSearch] = useState<string>('')
 
   const [items, setItems] = useState<InvoiceItem[]>(() => {
@@ -536,16 +541,27 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               </p>
             </div>
 
-            {products.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setShowProductPicker((v) => !v)}
-                className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
+                onClick={() => setShowImageScanner(true)}
+                className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-[12px] font-bold text-white shadow-2xs transition hover:bg-blue-700"
               >
-                <PackagePlus className="h-3.5 w-3.5" />
-                <span>ជ្រើសពីស្តុកទំនិញ ({products.length})</span>
+                <ScanLine className="h-3.5 w-3.5" />
+                <span>ស្កេនរូបភាព</span>
               </button>
-            )}
+
+              {products.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowProductPicker((v) => !v)}
+                  className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
+                >
+                  <PackagePlus className="h-3.5 w-3.5" />
+                  <span>ជ្រើសពីស្តុក ({products.length})</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Product Catalog Quick Picker */}
@@ -599,9 +615,14 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                           {p.name}
                         </span>
                       </div>
-                      <div className="mt-0.5 text-[11.5px] font-semibold text-blue-600 tabular-nums">
-                        {formatMoney(p.unitPrice, p.currency)}
-                        {p.unit ? ` / ${p.unit}` : ''}
+                      <div className="mt-0.5 flex items-center gap-2 text-[11.5px] font-semibold text-blue-600 tabular-nums">
+                        <span>
+                          {formatMoney(p.unitPrice, p.currency)}
+                          {p.unit ? ` / ${p.unit}` : ''}
+                        </span>
+                        <span className="text-[10.5px] font-medium text-slate-500">
+                          • ស្តុក: {p.stockQty}
+                        </span>
                       </div>
                     </div>
                     <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
@@ -918,6 +939,44 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           </button>
         </div>
       </div>
+
+      {/* Scan Product by Image straight into this Invoice */}
+      {showImageScanner && (
+        <ImageProductScannerModal
+          mode="invoice"
+          products={products}
+          business={business}
+          onClose={() => setShowImageScanner(false)}
+          onSaveScannedToStock={onSaveScannedProduct}
+          onPickForInvoice={(picked) => {
+            let convertedPrice = picked.unitPrice
+            if (picked.currency !== currency && exchangeRate > 0) {
+              convertedPrice =
+                currency === 'KHR'
+                  ? Math.round((picked.unitPrice * exchangeRate) / 100) * 100
+                  : Number((picked.unitPrice / exchangeRate).toFixed(2))
+            }
+            const newItem: InvoiceItem = {
+              id: generateId('item'),
+              productId: picked.productId,
+              code: picked.code,
+              imageDataUrl: picked.imageDataUrl,
+              name: picked.name,
+              qty: 1,
+              unit: picked.unit,
+              unitPrice: convertedPrice,
+            }
+            setItems((prev) => {
+              if (prev.length === 1 && !prev[0].name.trim() && prev[0].unitPrice === 0) {
+                return [newItem]
+              }
+              return [...prev, newItem]
+            })
+            onToast(`បានស្កេនបញ្ចូល [${picked.code || 'ITEM'}] ${picked.name}`)
+          }}
+          onToast={onToast}
+        />
+      )}
     </div>
   )
 }
