@@ -72,16 +72,18 @@ export default function App() {
             ? { ...prev.business, nextQuotationNumber: prev.business.nextQuotationNumber + 1 }
             : { ...prev.business, nextInvoiceNumber: prev.business.nextInvoiceNumber + 1 }
 
-        // Automatically deduct sold quantities from Stock when creating a new Invoice
+        // Automatically deduct sold quantities (retail or cases * unitsPerCase) from Stock
         if (savedDoc.type === 'invoice') {
           const deductById = new Map<string, number>()
           const deductByCode = new Map<string, number>()
           for (const it of savedDoc.items) {
+            const factor = Math.max(1, Number(it.stockDeductionFactor) || 1)
+            const totalUnitsSold = it.qty * factor
             if (it.productId) {
-              deductById.set(it.productId, (deductById.get(it.productId) ?? 0) + it.qty)
+              deductById.set(it.productId, (deductById.get(it.productId) ?? 0) + totalUnitsSold)
             } else if (it.code?.trim()) {
               const key = it.code.trim().toUpperCase()
-              deductByCode.set(key, (deductByCode.get(key) ?? 0) + it.qty)
+              deductByCode.set(key, (deductByCode.get(key) ?? 0) + totalUnitsSold)
             }
           }
           nextProducts = prev.products.map((p) => {

@@ -91,6 +91,44 @@ export function formatQtyWithUnit(qty: number, unit: string): string {
   return cleanUnit ? `${qtyText} ${cleanUnit}` : qtyText
 }
 
+/** Formats unified base-unit stock cleanly into Cases + Retail units (e.g. "5 កេស + 4 សន្លឹក") */
+export function formatStockBreakdown(
+  stockQty: number,
+  retailUnit: string,
+  hasWholesale?: boolean,
+  wholesaleUnit?: string,
+  unitsPerCase?: number
+): { primary: string; detail?: string } {
+  const safeQty = Math.max(0, Math.floor(stockQty))
+  const rUnit = retailUnit.trim()
+  const wUnit = (wholesaleUnit || 'កេស').trim()
+  const perCase = Math.max(0, Math.floor(unitsPerCase || 0))
+
+  if (!hasWholesale || perCase <= 1) {
+    return { primary: `${safeQty.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}` }
+  }
+
+  const cases = Math.floor(safeQty / perCase)
+  const remainder = safeQty % perCase
+
+  if (cases === 0) {
+    return {
+      primary: `${remainder.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`,
+      detail: `1 ${wUnit} = ${perCase} ${rUnit || 'រាយ'}`,
+    }
+  }
+
+  const primary =
+    remainder > 0
+      ? `${cases.toLocaleString()} ${wUnit} + ${remainder.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`
+      : `${cases.toLocaleString()} ${wUnit}`
+
+  return {
+    primary,
+    detail: `សរុប ${safeQty.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`,
+  }
+}
+
 export function formatDocNumber(prefix: string, num: number, pad = 4): string {
   return `${prefix}${String(num).padStart(pad, '0')}`
 }

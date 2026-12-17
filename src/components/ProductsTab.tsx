@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Barcode,
+  Boxes,
   Camera,
   FilePlus2,
   Minus,
@@ -15,7 +16,12 @@ import {
   X,
 } from 'lucide-react'
 import type { BusinessProfile, Currency, Product } from '../types/invoice'
-import { formatDocNumber, formatMoney, generateId } from '../utils/format'
+import {
+  formatDocNumber,
+  formatMoney,
+  formatStockBreakdown,
+  generateId,
+} from '../utils/format'
 import { compressImageFile } from '../utils/storage'
 import { ImageProductScannerModal } from './ImageProductScannerModal'
 import { ProductLabelModal } from './ProductLabelModal'
@@ -29,6 +35,8 @@ interface ProductsTabProps {
   onQuickInvoiceProduct: (product: Product) => void
   onToast: (message: string) => void
 }
+
+const WHOLESALE_UNIT_PRESETS = ['កេស', 'ឡូ', 'ប្រអប់', 'បាវ', 'ឈុត', 'ដុំ']
 
 export const ProductsTab: React.FC<ProductsTabProps> = ({
   products,
@@ -51,7 +59,16 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
   const [unit, setUnit] = useState('')
   const [unitPrice, setUnitPrice] = useState<number>(0)
   const [currency, setCurrency] = useState<Currency>(business.defaultCurrency)
-  const [stockQty, setStockQty] = useState<number>(0)
+
+  // Wholesale / Case sale mode (for the SAME product)
+  const [hasWholesale, setHasWholesale] = useState(false)
+  const [wholesaleUnit, setWholesaleUnit] = useState('កេស')
+  const [unitsPerCase, setUnitsPerCase] = useState<number>(10)
+  const [wholesalePrice, setWholesalePrice] = useState<number>(0)
+
+  // Stock entry (supports both Cases + Retail pieces seamlessly!)
+  const [stockCases, setStockCases] = useState<number>(0)
+  const [stockRetailQty, setStockRetailQty] = useState<number>(0)
   const [lowStockAlert, setLowStockAlert] = useState<number>(5)
   const [category, setCategory] = useState('')
   const [imageDataUrl, setImageDataUrl] = useState('')
@@ -64,7 +81,12 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     setUnit(business.quickUnits[0] ?? '')
     setUnitPrice(0)
     setCurrency(business.defaultCurrency)
-    setStockQty(0)
+    setHasWholesale(false)
+    setWholesaleUnit('កេស')
+    setUnitsPerCase(10)
+    setWholesalePrice(0)
+    setStockCases(0)
+    setStockRetailQty(0)
     setLowStockAlert(5)
     setCategory('')
     setImageDataUrl('')
@@ -78,11 +100,40 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     setUnit(p.unit)
     setUnitPrice(p.unitPrice)
     setCurrency(p.currency)
-    setStockQty(p.stockQty)
+    const enabledWholesale = Boolean(p.hasWholesale && (p.unitsPerCase ?? 0) > 1)
+    const perCase = Math.max(2, p.unitsPerCase ?? 10)
+    setHasWholesale(enabledWholesale)
+    setWholesaleUnit(p.wholesaleUnit || 'កេស')
+    setUnitsPerCase(perCase)
+    setWholesalePrice(p.wholesalePrice ?? 0)
+    if (enabledWholesale) {
+      setStockCases(Math.floor(p.stockQty / perCase))
+      setStockRetailQty(p.stockQty % perCase)
+    } else {
+      setStockCases(0)
+      setStockRetailQty(p.stockQty)
+    }
     setLowStockAlert(p.lowStockAlert ?? 5)
     setCategory(p.category || '')
     setImageDataUrl(p.imageDataUrl || '')
     setModalOpen(true)
+  }
+
+  const handleToggleWholesale = (enabled: boolean) => {
+    const perCase = Math.max(2, unitsPerCase || 10)
+    if (enabled && !hasWholesale) {
+      // Split current flat retail stock into Cases + Remainder
+      setStockCases(Math.floor(stockRetailQty / perCase))
+      setStockRetailQty(stockRetailQty % perCase)
+      if (!wholesalePrice && unitPrice > 0) {
+        setWholesalePrice(Number((unitPrice * perCase).toFixed(currency === 'USD' ? 2 : 0)))
+      }
+    } else if (!enabled && hasWholesale) {
+      // Flatten back into total retail units
+      setStockRetailQty(stockCases * perCase + stockRetailQty)
+      setStockCases(0)
+    }
+    setHasWholesale(enabled)
   }
 
   const handlePhotoUpload = async (file: File | undefined) => {
@@ -95,9 +146,14 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
     }
   }
 
+  const computedTotalStock = hasWholesale
+    ? Math.max(0, stockCases) * Math.max(2, unitsPerCase || 10) + Math.max(0, stockRetailQty)
+    : Math.max(0, stockRetailQty)
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
+    const safePerCase = Math.max(2, Math.floor(Number(unitsPerCase) || 10))
     const next: Product = {
       id: editing?.id ?? generateId('prd'),
       code:
@@ -107,7 +163,11 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
       unit: unit.trim(),
       unitPrice: Math.max(0, Number(unitPrice) || 0),
       currency,
-      stockQty: Math.max(0, Number(stockQty) || 0),
+      hasWholesale,
+      wholesaleUnit: hasWholesale ? wholesaleUnit.trim() || 'កេស' : undefined,
+      unitsPerCase: hasWholesale ? safePerCase : undefined,
+      wholesalePrice: hasWholesale ? Math.max(0, Number(wholesalePrice) || 0) : undefined,
+      stockQty: computedTotalStock,
       lowStockAlert: Math.max(0, Number(lowStockAlert) || 0),
       category: category.trim(),
       imageDataUrl: imageDataUrl || undefined,
@@ -148,7 +208,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[12px] font-medium text-blue-600">
-            គ្រប់គ្រងស្តុក រូបភាពមានលេខកូដ និងស្កេនរូបភាពទំនិញ
+            គ្រប់គ្រងស្តុក លក់ជាកេស/លក់រាយ និងស្កេនរូបភាពទំនិញ
           </p>
           <h1 className="text-[22px] font-bold tracking-tight text-slate-900">
             ស្តុកទំនិញ • Stock &amp; Scan
@@ -186,7 +246,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-2xs">
-          <div className="text-[11px] font-medium text-slate-500">ចំនួនស្តុកសរុប</div>
+          <div className="text-[11px] font-medium text-slate-500">ចំនួនស្តុករាយសរុប</div>
           <div className="mt-0.5 text-[19px] font-extrabold text-blue-700 tabular-nums">
             {stockSummary.totalUnits.toLocaleString()}
           </div>
@@ -212,7 +272,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ស្វែងរកតាមលេខកូដអីវ៉ាន់ (ឧ. P-001) ឈ្មោះ ឬប្រភេទទំនិញ..."
+            placeholder="ស្វែងរកតាមលេខកូដអីវ៉ាន់ (ឧ. K-014) ឈ្មោះ ឬប្រភេទទំនិញ..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pr-4 pl-10 text-[13.5px] text-slate-900 placeholder-slate-400 shadow-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
           />
         </div>
@@ -249,7 +309,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               : 'មិនទាន់មានទំនិញក្នុងស្តុកនៅឡើយទេ'}
           </p>
           <p className="mt-1 text-[12px] text-slate-400">
-            អ្នកអាចបន្ថែមទំនិញថ្មី ឬបញ្ចូលរូបភាពដែលមានឈ្មោះ និងលេខកូដដើម្បីស្កេនចូលស្តុកភ្លាមៗ!
+            អ្នកអាចបន្ថែមទំនិញ (កំណត់តម្លៃលក់រាយ និងលក់ជាកេស) ឬស្កេនពីរូបភាពបានភ្លាមៗ!
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             <button
@@ -275,6 +335,16 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           {filtered.map((p) => {
             const isOut = p.stockQty <= 0
             const isLow = !isOut && p.stockQty <= (p.lowStockAlert ?? 5)
+            const hasCaseMode = Boolean(p.hasWholesale && (p.unitsPerCase ?? 0) > 1)
+            const caseUnit = p.wholesaleUnit || 'កេស'
+            const perCase = p.unitsPerCase || 10
+            const stockInfo = formatStockBreakdown(
+              p.stockQty,
+              p.unit,
+              hasCaseMode,
+              caseUnit,
+              perCase
+            )
 
             return (
               <div
@@ -282,7 +352,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                 className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-xs transition hover:border-blue-300 hover:shadow-md"
               >
                 <div className="flex gap-3">
-                  {/* Product Thumbnail with Code Badge */}
+                  {/* Product Thumbnail */}
                   <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
                     {p.imageDataUrl ? (
                       <img
@@ -322,71 +392,113 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                       </div>
                     </div>
 
-                    <h3 className="mt-1.5 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900">
+                    <h3 className="mt-1 line-clamp-2 text-[14.5px] font-bold leading-snug text-slate-900">
                       {p.name}
                     </h3>
 
-                    <div className="mt-1 text-[15px] font-extrabold text-blue-700 tabular-nums">
-                      {formatMoney(p.unitPrice, p.currency)}
-                      {p.unit && (
-                        <span className="ml-1 text-[11.5px] font-normal text-slate-500">
-                          / {p.unit}
+                    {/* Retail + Optional Case/Wholesale Price Badges */}
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span className="text-[14px] font-extrabold text-blue-700 tabular-nums">
+                        {hasCaseMode ? 'រាយ: ' : ''}
+                        {formatMoney(p.unitPrice, p.currency)}
+                        {p.unit && (
+                          <span className="text-[11px] font-normal text-slate-500">/{p.unit}</span>
+                        )}
+                      </span>
+
+                      {hasCaseMode && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-[11px] font-bold text-sky-800 ring-1 ring-sky-200/80 tabular-nums">
+                          <Boxes className="h-3 w-3" />
+                          <span>
+                            {caseUnit} ({perCase} {p.unit || 'រាយ'}):{' '}
+                            {formatMoney(p.wholesalePrice ?? 0, p.currency)}
+                          </span>
                         </span>
                       )}
                     </div>
                   </div>
                 </div>
 
-                {/* Live Stock Quantity Adjuster Bar */}
-                <div className="mt-3 flex items-center justify-between rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70">
-                  <div className="flex items-center gap-1.5 text-[12px]">
-                    {(isOut || isLow) && <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />}
-                    <span className="font-medium text-slate-600">ស្តុក៖</span>
-                    <span
-                      className={`font-extrabold tabular-nums ${
-                        isOut
-                          ? 'text-rose-600'
-                          : isLow
-                            ? 'text-amber-600'
-                            : 'text-emerald-700'
-                      }`}
-                    >
-                      {p.stockQty} {p.unit}
-                    </span>
-                    {isOut && (
-                      <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
-                        អស់ស្តុក
-                      </span>
-                    )}
-                    {isLow && (
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
-                        ជិតអស់
-                      </span>
-                    )}
-                  </div>
+                {/* Unified Stock Quantity Adjuster Bar (Retail + Case!) */}
+                <div className="mt-3 space-y-2 rounded-xl bg-slate-50 px-2.5 py-2 ring-1 ring-slate-200/70">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[12px]">
+                        {(isOut || isLow) && <AlertTriangle className="h-3.5 w-3.5 text-rose-500" />}
+                        <span className="font-medium text-slate-600">ស្តុក៖</span>
+                        <span
+                          className={`font-extrabold tabular-nums ${
+                            isOut
+                              ? 'text-rose-600'
+                              : isLow
+                                ? 'text-amber-600'
+                                : 'text-emerald-700'
+                          }`}
+                        >
+                          {stockInfo.primary}
+                        </span>
+                        {isOut && (
+                          <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                            អស់ស្តុក
+                          </span>
+                        )}
+                        {isLow && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            ជិតអស់
+                          </span>
+                        )}
+                      </div>
+                      {stockInfo.detail && (
+                        <div className="text-[10.5px] text-slate-500">{stockInfo.detail}</div>
+                      )}
+                    </div>
 
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => onAdjustStock(p.id, -1)}
-                      disabled={p.stockQty <= 0}
-                      aria-label="ដកស្តុក 1"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onAdjustStock(p.id, 1)}
-                      aria-label="បន្ថែមស្តុក 1"
-                      className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
+                    {/* Quick Adjust Buttons */}
+                    <div className="flex items-center gap-1">
+                      {hasCaseMode && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onAdjustStock(p.id, -perCase)}
+                            disabled={p.stockQty < perCase}
+                            title={`ដក 1 ${caseUnit} (-${perCase})`}
+                            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[10.5px] font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                          >
+                            -1 {caseUnit}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onAdjustStock(p.id, perCase)}
+                            title={`បន្ថែម 1 ${caseUnit} (+${perCase})`}
+                            className="rounded-lg bg-blue-100 px-2 py-1 text-[10.5px] font-bold text-blue-800 hover:bg-blue-200"
+                          >
+                            +1 {caseUnit}
+                          </button>
+                        </>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStock(p.id, -1)}
+                        disabled={p.stockQty <= 0}
+                        aria-label="ដកស្តុក 1"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onAdjustStock(p.id, 1)}
+                        aria-label="បន្ថែមស្តុក 1"
+                        className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600 text-white hover:bg-blue-700"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Action Footer: Labeled Image Generator + Quick Invoice */}
+                {/* Action Footer */}
                 <div className="mt-2.5 grid grid-cols-2 gap-2">
                   <button
                     type="button"
@@ -421,7 +533,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
           <form
             onSubmit={handleSubmit}
             onClick={(e) => e.stopPropagation()}
-            className="max-h-[92dvh] w-full max-w-[480px] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-5"
+            className="max-h-[93dvh] w-full max-w-[490px] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-2xl sm:rounded-3xl sm:pb-5"
           >
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-[16.5px] font-bold text-slate-900">
@@ -455,7 +567,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   រូបភាពទំនិញ (Product Photo)
                 </div>
                 <p className="text-[11.5px] text-slate-500">
-                  ប្រើសម្រាប់បង្ហាញលើវិក្កយបត្រ និងបង្កើតរូបភាពមានឈ្មោះ &amp; លេខកូដ
+                  បង្ហាញលើវិក្កយបត្រ និងបង្កើតរូបភាពមានឈ្មោះ &amp; លេខកូដ
                 </p>
                 <div className="mt-2 flex items-center gap-2">
                   <button
@@ -489,7 +601,8 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3.5">
+              {/* Code & Category */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="mb-1 block text-[12px] font-medium text-slate-600">
@@ -500,7 +613,7 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     required
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
-                    placeholder="P-001"
+                    placeholder="K-014"
                     className="font-sku w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-semibold text-slate-900 uppercase outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
@@ -513,12 +626,13 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                     type="text"
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    placeholder="ភេសជ្ជៈ / សម្លៀកបំពាក់..."
+                    placeholder="សំណង់ / ភេសជ្ជៈ..."
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[13.5px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                   />
                 </div>
               </div>
 
+              {/* Name */}
               <div>
                 <label className="mb-1 block text-[12px] font-medium text-slate-600">
                   ឈ្មោះទំនិញ (Product Name) *
@@ -528,98 +642,259 @@ export const ProductsTab: React.FC<ProductsTabProps> = ({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="ឧ. អាវយឺតកប្បាស / កាហ្វេគ្រាប់..."
+                  placeholder="ឧ. ក្តារដេគ័រ 4ភ្លីខ្ពស់"
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
-                    ចំនួនក្នុងស្តុក (Stock Qty)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={stockQty}
-                    onChange={(e) => setStockQty(Math.max(0, parseInt(e.target.value, 10) || 0))}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] font-bold text-blue-700 outline-none focus:border-blue-600 focus:bg-white"
-                  />
+              {/* Retail Unit & Price Card */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+                <div className="text-[12.5px] font-bold text-slate-800">
+                  តម្លៃលក់រាយ (Retail Unit)
                 </div>
 
-                <div>
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
-                    ដាស់តឿនពេលស្តុកតិចជាង
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={lowStockAlert}
-                    onChange={(e) =>
-                      setLowStockAlert(Math.max(0, parseInt(e.target.value, 10) || 0))
-                    }
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-12 gap-2">
+                  <div className="col-span-5">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      ឯកតារាយ (ឧ. សន្លឹក/ដប)
+                    </label>
+                    <input
+                      type="text"
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      placeholder="សន្លឹក / ដប"
+                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[13.5px] text-slate-900 outline-none focus:border-blue-600"
+                    />
+                  </div>
 
-              <div className="grid grid-cols-12 gap-2.5">
-                <div className="col-span-5">
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">ឯកតា</label>
-                  <input
-                    type="text"
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    placeholder="កេស / ដប"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[14px] text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
-                  />
-                </div>
+                  <div className="col-span-4">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      តម្លៃរាយ
+                    </label>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      value={unitPrice || ''}
+                      onChange={(e) => setUnitPrice(parseFloat(e.target.value) || 0)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-blue-600"
+                    />
+                  </div>
 
-                <div className="col-span-4">
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">តម្លៃលក់</label>
-                  <input
-                    type="number"
-                    step="any"
-                    min="0"
-                    value={unitPrice || ''}
-                    onChange={(e) => setUnitPrice(parseFloat(e.target.value) || 0)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-right text-[14px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
-                  />
-                </div>
-
-                <div className="col-span-3">
-                  <label className="mb-1 block text-[12px] font-medium text-slate-600">
-                    រូបិយប័ណ្ណ
-                  </label>
-                  <select
-                    value={currency}
-                    onChange={(e) => setCurrency(e.target.value as Currency)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 px-2 py-2.5 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-blue-600 focus:bg-white"
-                  >
-                    <option value="KHR">៛ KHR</option>
-                    <option value="USD">$ USD</option>
-                  </select>
-                </div>
-              </div>
-
-              {business.quickUnits.length > 0 && (
-                <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pt-0.5">
-                  {business.quickUnits.map((u) => (
-                    <button
-                      key={u}
-                      type="button"
-                      onClick={() => setUnit(u)}
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-medium transition ${
-                        unit === u
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                      }`}
+                  <div className="col-span-3">
+                    <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                      ប្រាក់
+                    </label>
+                    <select
+                      value={currency}
+                      onChange={(e) => setCurrency(e.target.value as Currency)}
+                      className="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-[13.5px] font-semibold text-slate-900 outline-none focus:border-blue-600"
                     >
-                      {u}
-                    </button>
-                  ))}
+                      <option value="KHR">៛ KHR</option>
+                      <option value="USD">$ USD</option>
+                    </select>
+                  </div>
                 </div>
-              )}
+
+                {business.quickUnits.length > 0 && (
+                  <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                    {business.quickUnits.map((u) => (
+                      <button
+                        key={u}
+                        type="button"
+                        onClick={() => setUnit(u)}
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition ${
+                          unit === u
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100'
+                        }`}
+                      >
+                        {u}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Dual Case / Wholesale Toggle Card */}
+              <div className="rounded-2xl border border-blue-200 bg-blue-50/45 p-3 space-y-2.5">
+                <label className="flex cursor-pointer items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Boxes className="h-4 w-4 text-blue-600" />
+                    <div>
+                      <div className="text-[12.5px] font-bold text-blue-950">
+                        លក់ជាកេស / លក់ដុំបន្ថែម (ទំនិញដូចគ្នា)
+                      </div>
+                      <div className="text-[10.5px] text-slate-500">
+                        បើកដើម្បីអាចជ្រើសលក់ទាំង «រាយ» និង «កេស» ហើយកាត់ស្តុករួមគ្នាអូតូ
+                      </div>
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={hasWholesale}
+                    onChange={(e) => handleToggleWholesale(e.target.checked)}
+                    className="h-4.5 w-4.5 shrink-0 accent-blue-600"
+                  />
+                </label>
+
+                {hasWholesale && (
+                  <div className="space-y-2.5 border-t border-blue-200/70 pt-2.5">
+                    <div className="grid grid-cols-12 gap-2">
+                      <div className="col-span-4">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          ឯកតាកេស/ដុំ
+                        </label>
+                        <input
+                          type="text"
+                          value={wholesaleUnit}
+                          onChange={(e) => setWholesaleUnit(e.target.value)}
+                          placeholder="កេស"
+                          className="w-full rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-[13.5px] font-bold text-blue-800 outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-4">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          ១ {wholesaleUnit || 'កេស'} មាន ({unit || 'រាយ'})
+                        </label>
+                        <input
+                          type="number"
+                          min="2"
+                          value={unitsPerCase || ''}
+                          onChange={(e) =>
+                            setUnitsPerCase(Math.max(1, parseInt(e.target.value, 10) || 1))
+                          }
+                          className="w-full rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-center text-[14px] font-bold text-slate-900 outline-none focus:border-blue-600"
+                        />
+                      </div>
+
+                      <div className="col-span-4">
+                        <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                          តម្លៃ ១ {wholesaleUnit || 'កេស'}
+                        </label>
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          value={wholesalePrice || ''}
+                          onChange={(e) => setWholesalePrice(parseFloat(e.target.value) || 0)}
+                          className="w-full rounded-xl border border-blue-200 bg-white px-2.5 py-2 text-right text-[14px] font-bold text-blue-700 outline-none focus:border-blue-600"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                      {WHOLESALE_UNIT_PRESETS.map((wu) => (
+                        <button
+                          key={wu}
+                          type="button"
+                          onClick={() => setWholesaleUnit(wu)}
+                          className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                            wholesaleUnit === wu
+                              ? 'bg-blue-600 text-white'
+                              : 'bg-white text-slate-600 ring-1 ring-blue-200 hover:bg-blue-50'
+                          }`}
+                        >
+                          {wu}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Stock Quantity Input (Cases + Retail or Single Retail) */}
+              <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12.5px] font-bold text-slate-800">
+                    ចំនួនទំនិញក្នុងស្តុក
+                  </span>
+                  {hasWholesale && (
+                    <span className="rounded-md bg-blue-100 px-2 py-0.5 text-[11px] font-bold text-blue-800 tabular-nums">
+                      សរុប: {computedTotalStock.toLocaleString()} {unit || 'រាយ'}
+                    </span>
+                  )}
+                </div>
+
+                {hasWholesale ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                        ចំនួន {wholesaleUnit || 'កេស'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={stockCases}
+                        onChange={(e) =>
+                          setStockCases(Math.max(0, parseInt(e.target.value, 10) || 0))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[14px] font-bold text-blue-700 outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                        + រាយ ({unit || 'រាយ'})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={stockRetailQty}
+                        onChange={(e) =>
+                          setStockRetailQty(Math.max(0, parseInt(e.target.value, 10) || 0))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[14px] font-bold text-slate-900 outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11px] font-medium text-slate-600">
+                        ដាស់តឿន (&le;)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={lowStockAlert}
+                        onChange={(e) =>
+                          setLowStockAlert(Math.max(0, parseInt(e.target.value, 10) || 0))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-[14px] text-slate-900 outline-none focus:border-blue-600"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+                        ចំនួនស្តុក ({unit || 'រាយ'})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={stockRetailQty}
+                        onChange={(e) =>
+                          setStockRetailQty(Math.max(0, parseInt(e.target.value, 10) || 0))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[14px] font-bold text-blue-700 outline-none focus:border-blue-600"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-[11.5px] font-medium text-slate-600">
+                        ដាស់តឿនពេលស្តុកតិចជាង
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={lowStockAlert}
+                        onChange={(e) =>
+                          setLowStockAlert(Math.max(0, parseInt(e.target.value, 10) || 0))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-[14px] text-slate-900 outline-none focus:border-blue-600"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
 
             <button

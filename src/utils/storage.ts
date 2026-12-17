@@ -75,6 +75,13 @@ function normalizeProducts(raw: unknown): AppData['products'] {
       unit: p.unit || '',
       unitPrice: Number(p.unitPrice) || 0,
       currency: p.currency === 'USD' ? 'USD' : 'KHR',
+      hasWholesale: Boolean(p.hasWholesale),
+      wholesaleUnit: p.wholesaleUnit || 'កេស',
+      unitsPerCase:
+        Number.isFinite(Number(p.unitsPerCase)) && Number(p.unitsPerCase) > 0
+          ? Math.floor(Number(p.unitsPerCase))
+          : 10,
+      wholesalePrice: Number.isFinite(Number(p.wholesalePrice)) ? Math.max(0, Number(p.wholesalePrice)) : 0,
       stockQty: Number.isFinite(Number(p.stockQty)) ? Math.max(0, Number(p.stockQty)) : 0,
       lowStockAlert: Number.isFinite(Number(p.lowStockAlert)) ? Math.max(0, Number(p.lowStockAlert)) : 5,
       imageDataUrl: p.imageDataUrl,

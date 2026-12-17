@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   Barcode,
+  Boxes,
   Camera,
   Image as ImageIcon,
   Package,
@@ -178,13 +179,47 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     )
   }, [products, productSearch])
 
-  const convertProductPrice = (p: Product): number => {
-    if (p.currency !== currency && exchangeRate > 0) {
+  const convertAmountCurrency = (amount: number, fromCurrency: Currency): number => {
+    if (fromCurrency !== currency && exchangeRate > 0) {
       return currency === 'KHR'
-        ? Math.round((p.unitPrice * exchangeRate) / 100) * 100
-        : Number((p.unitPrice / exchangeRate).toFixed(2))
+        ? Math.round((amount * exchangeRate) / 100) * 100
+        : Number((amount / exchangeRate).toFixed(2))
     }
-    return p.unitPrice
+    return amount
+  }
+
+  const convertProductPrice = (p: Product): number => convertAmountCurrency(p.unitPrice, p.currency)
+
+  const findLinkedProduct = (item: InvoiceItem): Product | undefined => {
+    if (item.productId) {
+      const byId = products.find((p) => p.id === item.productId)
+      if (byId) return byId
+    }
+    const key = normalizeCodeKey(item.code)
+    if (key.length >= 2) {
+      return products.find((p) => normalizeCodeKey(p.code) === key)
+    }
+    return undefined
+  }
+
+  const switchItemSaleMode = (idx: number, p: Product, mode: 'retail' | 'wholesale') => {
+    if (mode === 'wholesale' && p.hasWholesale && (p.unitsPerCase ?? 0) > 1) {
+      updateItem(idx, {
+        productId: p.id,
+        unit: p.wholesaleUnit || 'កេស',
+        unitPrice: convertAmountCurrency(p.wholesalePrice ?? 0, p.currency),
+        saleMode: 'wholesale',
+        stockDeductionFactor: p.unitsPerCase || 10,
+      })
+    } else {
+      updateItem(idx, {
+        productId: p.id,
+        unit: p.unit,
+        unitPrice: convertAmountCurrency(p.unitPrice, p.currency),
+        saleMode: 'retail',
+        stockDeductionFactor: 1,
+      })
+    }
   }
 
   const handleSwitchCurrency = (nextCurrency: Currency) => {
@@ -209,15 +244,27 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   }
 
   /** Apply a stock product onto a specific row OR append as a new row (identical result via Photo OR Code!) */
-  const applyStockProduct = (p: Product, targetRowIdx: number | null = null) => {
-    const convertedPrice = convertProductPrice(p)
+  const applyStockProduct = (
+    p: Product,
+    targetRowIdx: number | null = null,
+    saleMode: 'retail' | 'wholesale' = 'retail'
+  ) => {
+    const useCase = saleMode === 'wholesale' && Boolean(p.hasWholesale && (p.unitsPerCase ?? 0) > 1)
+    const convertedPrice = useCase
+      ? convertAmountCurrency(p.wholesalePrice ?? 0, p.currency)
+      : convertProductPrice(p)
+    const chosenUnit = useCase ? p.wholesaleUnit || 'កេស' : p.unit
+    const factor = useCase ? p.unitsPerCase || 10 : 1
+
     const filledPatch: Partial<InvoiceItem> = {
       productId: p.id,
       code: p.code,
       imageDataUrl: p.imageDataUrl,
       name: p.name,
-      unit: p.unit,
+      unit: chosenUnit,
       unitPrice: convertedPrice,
+      saleMode: useCase ? 'wholesale' : 'retail',
+      stockDeductionFactor: factor,
     }
 
     if (targetRowIdx !== null) {
@@ -242,8 +289,10 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
       imageDataUrl: p.imageDataUrl,
       name: p.name,
       qty: 1,
-      unit: p.unit,
+      unit: chosenUnit,
       unitPrice: convertedPrice,
+      saleMode: useCase ? 'wholesale' : 'retail',
+      stockDeductionFactor: factor,
     }
     setItems((prev) => {
       if (prev.length === 1 && !prev[0].name.trim() && !prev[0].code.trim() && prev[0].unitPrice === 0) {
@@ -746,6 +795,11 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                       <div className="text-[10.5px] font-bold text-blue-600 tabular-nums">
                         {formatMoney(p.unitPrice, p.currency)}
                       </div>
+                      {p.hasWholesale && (p.unitsPerCase ?? 0) > 1 && (
+                        <div className="truncate text-[9.5px] font-semibold text-sky-700 tabular-nums">
+                          {p.wholesaleUnit || 'កេស'}: {formatMoney(p.wholesalePrice ?? 0, p.currency)}
+                        </div>
+                      )}
                     </button>
                   ))}
                 </div>
@@ -766,11 +820,17 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                         <div className="truncate text-[13px] font-semibold text-slate-900">
                           {p.name}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-2 text-[11.5px] font-semibold text-blue-600 tabular-nums">
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11.5px] font-semibold text-blue-600 tabular-nums">
                           <span>
-                            {formatMoney(p.unitPrice, p.currency)}
-                            {p.unit ? ` / ${p.unit}` : ''}
+                            រាយ: {formatMoney(p.unitPrice, p.currency)}
+                            {p.unit ? `/${p.unit}` : ''}
                           </span>
+                          {p.hasWholesale && (p.unitsPerCase ?? 0) > 1 && (
+                            <span className="text-sky-700">
+                              • {p.wholesaleUnit || 'កេស'} ({p.unitsPerCase}):{' '}
+                              {formatMoney(p.wholesalePrice ?? 0, p.currency)}
+                            </span>
+                          )}
                           <span className="text-[10.5px] font-medium text-slate-500">
                             • ស្តុក: {p.stockQty}
                           </span>
@@ -979,6 +1039,71 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                       className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600"
                     />
                   </div>
+
+                  {/* 1-Tap Retail vs Case/Wholesale Switcher when linked product supports both! */}
+                  {(() => {
+                    const linked = findLinkedProduct(item)
+                    if (!linked || !linked.hasWholesale || (linked.unitsPerCase ?? 0) <= 1) {
+                      return null
+                    }
+                    const isCaseSelected =
+                      item.saleMode === 'wholesale' ||
+                      (item.stockDeductionFactor ?? 1) > 1
+                    const wUnit = linked.wholesaleUnit || 'កេស'
+                    const perCase = linked.unitsPerCase || 10
+                    return (
+                      <div className="mb-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-2">
+                        <div className="mb-1.5 flex items-center gap-1 text-[10.5px] font-bold text-blue-900">
+                          <Boxes className="h-3.5 w-3.5 text-blue-600" />
+                          <span>ជ្រើសប្រភេទលក់ (កាត់ស្តុករួមគ្នាអូតូ)៖</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => switchItemSaleMode(idx, linked, 'retail')}
+                            className={`rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-bold transition ${
+                              !isCaseSelected
+                                ? 'bg-blue-600 text-white shadow-2xs'
+                                : 'bg-white text-slate-700 ring-1 ring-blue-200 hover:bg-blue-50'
+                            }`}
+                          >
+                            <div>លក់រាយ ({linked.unit || 'រាយ'})</div>
+                            <div
+                              className={`text-[10.5px] tabular-nums ${
+                                !isCaseSelected ? 'text-blue-100' : 'text-blue-700'
+                              }`}
+                            >
+                              {formatMoney(convertAmountCurrency(linked.unitPrice, linked.currency), currency)}
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => switchItemSaleMode(idx, linked, 'wholesale')}
+                            className={`rounded-lg px-2.5 py-1.5 text-left text-[11.5px] font-bold transition ${
+                              isCaseSelected
+                                ? 'bg-blue-600 text-white shadow-2xs'
+                                : 'bg-white text-slate-700 ring-1 ring-blue-200 hover:bg-blue-50'
+                            }`}
+                          >
+                            <div>
+                              លក់ជា{wUnit} ({perCase} {linked.unit || 'រាយ'})
+                            </div>
+                            <div
+                              className={`text-[10.5px] tabular-nums ${
+                                isCaseSelected ? 'text-blue-100' : 'text-blue-700'
+                              }`}
+                            >
+                              {formatMoney(
+                                convertAmountCurrency(linked.wholesalePrice ?? 0, linked.currency),
+                                currency
+                              )}
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })()}
 
                   {/* Qty, Unit, Unit Price */}
                   <div className="grid grid-cols-12 gap-2">

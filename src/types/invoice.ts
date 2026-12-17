@@ -49,10 +49,14 @@ export interface Product {
   id: string
   code: string // លេខកូដអីវ៉ាន់ (SKU)
   name: string
-  unit: string
-  unitPrice: number
+  unit: string // ឯកតាលក់រាយ (ឧ. សន្លឹក, ដប, កញ្ចប់)
+  unitPrice: number // តម្លៃលក់រាយ
   currency: Currency
-  stockQty: number // ចំនួនទំនិញក្នុងស្តុក
+  hasWholesale?: boolean // បើកមុខងារលក់ជាកេស / បោះដុំសម្រាប់ទំនិញដូចគ្នា
+  wholesaleUnit?: string // ឯកតាដុំ (ឧ. កេស, ឡូ, បាវ)
+  unitsPerCase?: number // ចំនួនរាយក្នុង ១ កេស (ឧ. 10, 12, 24)
+  wholesalePrice?: number // តម្លៃលក់ ១ កេស
+  stockQty: number // ចំនួនស្តុកសរុបគិតជាឯកតារាយ (Base unit)
   lowStockAlert?: number // ដាស់តឿនពេលស្តុកជិតអស់
   imageDataUrl?: string
   category?: string
@@ -77,6 +81,8 @@ export interface InvoiceItem {
   qty: number
   unit: string
   unitPrice: number
+  saleMode?: 'retail' | 'wholesale'
+  stockDeductionFactor?: number // 1 សម្រាប់លក់រាយ ឬ unitsPerCase សម្រាប់លក់ជាកេស
 }
 
 export interface InvoiceDoc {

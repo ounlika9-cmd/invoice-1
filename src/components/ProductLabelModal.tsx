@@ -205,12 +205,22 @@ export const ProductLabelModal: React.FC<ProductLabelModalProps> = ({
                     {product.name}
                   </div>
                   {showPrice && (
-                    <div className="mt-1.5 text-[15px] font-extrabold text-blue-700 tabular-nums">
-                      {formatMoney(product.unitPrice, product.currency)}
-                      {product.unit && (
-                        <span className="ml-1 text-[11px] font-medium text-slate-500">
-                          / {product.unit}
-                        </span>
+                    <div className="mt-1.5 space-y-0.5">
+                      <div className="text-[15px] font-extrabold text-blue-700 tabular-nums">
+                        {product.hasWholesale && (product.unitsPerCase ?? 0) > 1 ? 'រាយ: ' : ''}
+                        {formatMoney(product.unitPrice, product.currency)}
+                        {product.unit && (
+                          <span className="ml-1 text-[11px] font-medium text-slate-500">
+                            / {product.unit}
+                          </span>
+                        )}
+                      </div>
+                      {product.hasWholesale && (product.unitsPerCase ?? 0) > 1 && (
+                        <div className="text-[11.5px] font-bold text-sky-700 tabular-nums">
+                          {product.wholesaleUnit || 'កេស'} ({product.unitsPerCase}{' '}
+                          {product.unit || 'រាយ'}):{' '}
+                          {formatMoney(product.wholesalePrice ?? 0, product.currency)}
+                        </div>
                       )}
                     </div>
                   )}
