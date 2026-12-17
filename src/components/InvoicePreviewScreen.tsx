@@ -587,7 +587,6 @@ export const InvoicePreviewScreen: React.FC<InvoicePreviewScreenProps> = ({
                 { key: 'showItemCode' as const, label: 'បង្ហាញលេខកូដអីវ៉ាន់ (SKU Code)' },
                 { key: 'showBusinessType' as const, label: 'បង្ហាញមុខងារអាជីវកម្ម' },
                 { key: 'showOwnerPhone' as const, label: 'បង្ហាញលេខទូរស័ព្ទម្ចាស់អាជីវកម្ម' },
-                { key: 'showDualCurrency' as const, label: 'បង្ហាញសរុបជា ២ រូបិយប័ណ្ណ (៛ & $)' },
                 { key: 'showQrCode' as const, label: 'បង្ហាញ QR Code ទូទាត់ប្រាក់' },
               ].map((opt) => (
                 <label

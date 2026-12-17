@@ -305,9 +305,6 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
                     <div className="text-[16.5px] font-extrabold text-slate-900 tabular-nums">
                       {formatMoney(totals.grandTotal, doc.currency)}
                     </div>
-                    <div className="mt-0.5 text-[11px] font-medium text-slate-500 tabular-nums">
-                      ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                    </div>
 
                     {/* Mini product thumbnails preview */}
                     {previewThumbs.length > 0 && (

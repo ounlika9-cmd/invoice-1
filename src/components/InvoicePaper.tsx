@@ -306,12 +306,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             <span>សរុបរួម / TOTAL</span>
             <span className="tabular-nums">{formatMoney(totals.grandTotal, doc.currency)}</span>
           </div>
-          {template.showDualCurrency && (
-            <div className="text-right text-[9.5px] font-medium text-slate-500 tabular-nums">
-              ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)} (1$=
-              {doc.exchangeRate.toLocaleString()}៛)
-            </div>
-          )}
         </div>
 
         {template.showQrCode && business.qrDataUrl && (
@@ -549,11 +543,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     {formatMoney(totals.grandTotal, doc.currency)}
                   </span>
                 </div>
-                {template.showDualCurrency && (
-                  <div className="mt-0.5 text-right text-[9.5px] font-medium text-slate-500 tabular-nums">
-                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                  </div>
-                )}
               </div>
             </div>
           </div>
@@ -724,11 +713,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   {formatMoney(totals.grandTotal, doc.currency)}
                 </span>
               </div>
-              {template.showDualCurrency && (
-                <div className="text-right text-[9.5px] text-slate-500 tabular-nums">
-                  ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                </div>
-              )}
             </div>
           </div>
 
@@ -1016,25 +1000,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   {formatMoney(totals.grandTotal, doc.currency)}
                 </td>
               </tr>
-
-              {template.showDualCurrency && (
-                <tr>
-                  <td colSpan={classicLeftBlankSpan} className="p-0" />
-                  <td
-                    colSpan={2}
-                    className="py-1 px-2 text-left text-[9px] text-slate-500"
-                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: gridBorder }}
-                  >
-                    សមមូល (1$={doc.exchangeRate.toLocaleString()}៛)
-                  </td>
-                  <td
-                    className="py-1 px-1.5 text-right text-[9.5px] font-semibold text-slate-600 tabular-nums"
-                    style={{ borderRight: gridBorder, borderBottom: gridBorder }}
-                  >
-                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
 
@@ -1108,14 +1073,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   {formatMoney(totals.grandTotal, doc.currency)}
                 </div>
               </div>
-              <div className="text-right">
-                {renderStatusPill(true)}
-                {template.showDualCurrency && (
-                  <div className="mt-1 text-[9.5px] text-white/85 tabular-nums">
-                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                  </div>
-                )}
-              </div>
+              <div className="text-right">{renderStatusPill(true)}</div>
             </div>
           </div>
 
@@ -1503,11 +1461,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     {formatMoney(totals.grandTotal, doc.currency)}
                   </span>
                 </div>
-                {template.showDualCurrency && (
-                  <div className="mt-0.5 text-right text-[9.5px] text-white/85 tabular-nums">
-                    ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-                  </div>
-                )}
               </div>
             </div>
           </div>

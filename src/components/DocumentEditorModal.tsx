@@ -1183,9 +1183,6 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
             <div className="text-[19px] font-extrabold text-blue-700 tabular-nums">
               {formatMoney(totals.grandTotal, currency)}
             </div>
-            <div className="text-[11px] font-medium text-slate-500 tabular-nums">
-              ≈ {formatMoney(totals.secondaryGrandTotal, totals.secondaryCurrency)}
-            </div>
           </div>
 
           <button

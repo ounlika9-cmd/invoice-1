@@ -42,7 +42,6 @@ export interface TemplateConfig {
   showQrCode: boolean
   showItemImage: boolean
   showItemCode: boolean
-  showDualCurrency: boolean
   showPaidStamp: boolean
 }
 

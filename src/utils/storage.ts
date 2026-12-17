@@ -47,7 +47,6 @@ export const DEFAULT_TEMPLATE: TemplateConfig = {
   showQrCode: true,
   showItemImage: true,
   showItemCode: true,
-  showDualCurrency: true,
   showPaidStamp: true,
 }
 
