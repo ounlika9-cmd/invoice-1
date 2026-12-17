@@ -1,20 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { BarChart3, FileText, Package, Plus, Settings, Users } from 'lucide-react'
-import { AdminPanel } from './components/AdminPanel'
 import { CustomersTab } from './components/CustomersTab'
 import { DocumentEditorModal } from './components/DocumentEditorModal'
 import { DocumentsTab } from './components/DocumentsTab'
 import { InvoicePreviewScreen } from './components/InvoicePreviewScreen'
-import { LicenseGateScreen } from './components/LicenseGateScreen'
 import { ProductsTab } from './components/ProductsTab'
 import { ReportsTab } from './components/ReportsTab'
 import { SettingsTab } from './components/SettingsTab'
-import {
-  isLicenseBackendConfigured,
-  loadCachedLicense,
-  verifyCachedLicense,
-  type CachedLicense,
-} from './lib/licenseService'
 import {
   APP_THEMES,
   type AppData,
@@ -39,25 +31,11 @@ interface EditorState {
   presetProduct?: Product
 }
 
-function isAdminLocation(): boolean {
-  if (typeof window === 'undefined') return false
-  const hash = window.location.hash.toLowerCase()
-  const params = new URLSearchParams(window.location.search)
-  return hash === '#admin' || hash === '#/admin' || params.get('admin') === '1'
-}
-
 export default function App() {
   const [data, setData] = useState<AppData>(() => loadAppData())
   const [activeTab, setActiveTab] = useState<AppTab>('documents')
   const [activeDocType, setActiveDocType] = useState<DocType>('invoice')
   const [previewDocId, setPreviewDocId] = useState<string | null>(null)
-  const [adminOpen, setAdminOpen] = useState<boolean>(() => isAdminLocation())
-  const [cachedLicense, setCachedLicense] = useState<CachedLicense | null>(() =>
-    loadCachedLicense()
-  )
-  const [lockNotice, setLockNotice] = useState<string | null>(null)
-  const secretTapCountRef = useRef(0)
-  const secretTapTimerRef = useRef<number | null>(null)
 
   const [editor, setEditor] = useState<EditorState>({
     open: false,
@@ -80,67 +58,6 @@ export default function App() {
       meta.setAttribute('content', APP_THEMES[themeId]?.darkHex || '#1D4ED8')
     }
   }, [data.appThemeId])
-
-  // Listen for /#admin route shortcut
-  useEffect(() => {
-    const onHashChange = () => {
-      if (isAdminLocation()) setAdminOpen(true)
-    }
-    window.addEventListener('hashchange', onHashChange)
-    return () => window.removeEventListener('hashchange', onHashChange)
-  }, [])
-
-  // Background 1-Code = 1-Device verification on startup & when reconnecting online
-  useEffect(() => {
-    if (!isLicenseBackendConfigured || !cachedLicense) return
-    let cancelled = false
-
-    const runVerify = async () => {
-      const res = await verifyCachedLicense()
-      if (cancelled) return
-      if (!res.ok) {
-        setCachedLicense(null)
-        setLockNotice(res.message)
-      } else if (!res.offline) {
-        setCachedLicense(res.license)
-      }
-    }
-
-    void runVerify()
-    const onOnline = () => {
-      void runVerify()
-    }
-    window.addEventListener('online', onOnline)
-    return () => {
-      cancelled = true
-      window.removeEventListener('online', onOnline)
-    }
-  }, [cachedLicense?.code, cachedLicense?.deviceId])
-
-  const handleCloseAdmin = () => {
-    setAdminOpen(false)
-    if (typeof window !== 'undefined' && isAdminLocation()) {
-      const url = new URL(window.location.href)
-      url.hash = ''
-      url.searchParams.delete('admin')
-      window.history.replaceState({}, '', url.pathname + url.search)
-    }
-  }
-
-  const handleSecretLogoTap = () => {
-    secretTapCountRef.current += 1
-    if (secretTapTimerRef.current) {
-      window.clearTimeout(secretTapTimerRef.current)
-    }
-    if (secretTapCountRef.current >= 5) {
-      secretTapCountRef.current = 0
-      setAdminOpen(true)
-      return
-    }
-    secretTapTimerRef.current = window.setTimeout(() => {
-      secretTapCountRef.current = 0
-    }, 2500)
-  }
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -397,41 +314,6 @@ export default function App() {
     { id: 'settings', labelKm: 'ការកំណត់', icon: Settings },
   ]
 
-  const toastBanner = toast ? (
-    <div className="no-print pointer-events-none fixed top-16 right-0 left-0 z-50 flex justify-center px-4">
-      <div className="rounded-xl bg-slate-900/95 px-4 py-2.5 text-[13px] font-semibold text-white shadow-xl">
-        {toast}
-      </div>
-    </div>
-  ) : null
-
-  if (adminOpen) {
-    return (
-      <>
-        <AdminPanel onClose={handleCloseAdmin} onToast={showToast} />
-        {toastBanner}
-      </>
-    )
-  }
-
-  if (isLicenseBackendConfigured && !cachedLicense) {
-    return (
-      <>
-        <LicenseGateScreen
-          initialNotice={lockNotice}
-          onActivated={(lic) => {
-            setCachedLicense(lic)
-            setLockNotice(null)
-            showToast('បើកដំណើរការអាជ្ញាប័ណ្ណដោយជោគជ័យ! សូមស្វាគមន៍មកកាន់ Invoice KH')
-          }}
-          onOpenAdmin={() => setAdminOpen(true)}
-          onToast={showToast}
-        />
-        {toastBanner}
-      </>
-    )
-  }
-
   return (
     <div className="flex min-h-dvh bg-[var(--app-bg)] text-slate-900">
       {/* Desktop / Tablet Sidebar */}
@@ -440,8 +322,7 @@ export default function App() {
           <img
             src="/logo-192.png"
             alt="Invoice KH Logo"
-            onClick={handleSecretLogoTap}
-            className="h-10 w-10 shrink-0 cursor-pointer rounded-xl object-cover shadow-sm ring-1 ring-blue-200/70"
+            className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-blue-200/70"
           />
           <div className="min-w-0">
             <div className="truncate text-[16px] font-extrabold tracking-tight text-slate-900">
@@ -537,7 +418,6 @@ export default function App() {
             onCreateNew={(type) => setEditor({ open: true, mode: 'create', docType: type })}
             onOpenSettings={() => handleSelectTab('settings')}
             onOpenReports={() => handleSelectTab('reports')}
-            onLogoTap={handleSecretLogoTap}
           />
         ) : activeTab === 'products' ? (
           <ProductsTab
@@ -597,9 +477,6 @@ export default function App() {
               showToast('បានលុបទិន្នន័យទាំងអស់ទៅសូន្យរួចរាល់!')
             }}
             onToast={showToast}
-            license={cachedLicense}
-            isLicenseBackendConfigured={isLicenseBackendConfigured}
-            onOpenAdmin={() => setAdminOpen(true)}
           />
         )}
       </div>
@@ -685,7 +562,13 @@ export default function App() {
       )}
 
       {/* Toast */}
-      {toastBanner}
+      {toast && (
+        <div className="no-print pointer-events-none fixed top-16 right-0 left-0 z-50 flex justify-center px-4">
+          <div className="rounded-xl bg-slate-900/95 px-4 py-2.5 text-[13px] font-semibold text-white shadow-xl">
+            {toast}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
