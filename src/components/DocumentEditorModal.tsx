@@ -35,6 +35,7 @@ import {
   calculateItemAmount,
   formatDocNumber,
   formatMoney,
+  formatStockBreakdown,
   generateId,
   getCurrencySymbol,
   todayIsoDate,
@@ -832,7 +833,16 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                             </span>
                           )}
                           <span className="text-[10.5px] font-medium text-slate-500">
-                            • ស្តុក: {p.stockQty}
+                            • ស្តុក:{' '}
+                            {
+                              formatStockBreakdown(
+                                p.stockQty,
+                                p.unit,
+                                p.hasWholesale,
+                                p.wholesaleUnit,
+                                p.unitsPerCase
+                              ).primary
+                            }
                           </span>
                         </div>
                       </div>
@@ -1051,11 +1061,32 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                       (item.stockDeductionFactor ?? 1) > 1
                     const wUnit = linked.wholesaleUnit || 'កេស'
                     const perCase = linked.unitsPerCase || 10
+                    const currentStock = formatStockBreakdown(
+                      linked.stockQty,
+                      linked.unit,
+                      true,
+                      wUnit,
+                      perCase
+                    )
+                    const deductUnits = (Number(item.qty) || 0) * (isCaseSelected ? perCase : 1)
+                    const afterStockQty = Math.max(0, linked.stockQty - deductUnits)
+                    const afterStock = formatStockBreakdown(
+                      afterStockQty,
+                      linked.unit,
+                      true,
+                      wUnit,
+                      perCase
+                    )
                     return (
                       <div className="mb-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-2">
-                        <div className="mb-1.5 flex items-center gap-1 text-[10.5px] font-bold text-blue-900">
-                          <Boxes className="h-3.5 w-3.5 text-blue-600" />
-                          <span>ជ្រើសប្រភេទលក់ (កាត់ស្តុករួមគ្នាអូតូ)៖</span>
+                        <div className="mb-1.5 flex items-center justify-between gap-1 text-[10.5px] font-bold text-blue-900">
+                          <span className="flex items-center gap-1">
+                            <Boxes className="h-3.5 w-3.5 text-blue-600" />
+                            <span>ជ្រើសប្រភេទលក់៖</span>
+                          </span>
+                          <span className="text-[10px] font-semibold text-slate-600">
+                            ស្តុកមាន: <strong className="text-blue-700">{currentStock.primary}</strong>
+                          </span>
                         </div>
                         <div className="grid grid-cols-2 gap-1.5">
                           <button
@@ -1101,6 +1132,21 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                             </div>
                           </button>
                         </div>
+
+                        {!isEditing && docType === 'invoice' && deductUnits > 0 && (
+                          <div className="mt-1.5 rounded-lg bg-white/90 px-2.5 py-1 text-[10.5px] text-slate-600 ring-1 ring-blue-200/70">
+                            ក្រោយកាត់ស្តុកនៅសល់៖{' '}
+                            <strong
+                              className={
+                                afterStockQty <= (linked.lowStockAlert ?? 5)
+                                  ? 'text-rose-600'
+                                  : 'text-emerald-700'
+                              }
+                            >
+                              {afterStock.primary}
+                            </strong>
+                          </div>
+                        )}
                       </div>
                     )
                   })()}

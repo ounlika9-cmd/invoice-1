@@ -169,14 +169,34 @@ export default function App() {
       createdAt: now,
       updatedAt: now,
     }
-    setData((prev) => ({
-      ...prev,
-      business: {
-        ...prev.business,
-        nextInvoiceNumber: prev.business.nextInvoiceNumber + 1,
-      },
-      documents: [newInvoice, ...prev.documents],
-    }))
+    setData((prev) => {
+      const deductById = new Map<string, number>()
+      const deductByCode = new Map<string, number>()
+      for (const it of newInvoice.items) {
+        const factor = Math.max(1, Number(it.stockDeductionFactor) || 1)
+        const totalUnitsSold = it.qty * factor
+        if (it.productId) {
+          deductById.set(it.productId, (deductById.get(it.productId) ?? 0) + totalUnitsSold)
+        } else if (it.code?.trim()) {
+          const key = it.code.trim().toUpperCase()
+          deductByCode.set(key, (deductByCode.get(key) ?? 0) + totalUnitsSold)
+        }
+      }
+      const nextProducts = prev.products.map((p) => {
+        const d = deductById.get(p.id) ?? deductByCode.get(p.code.trim().toUpperCase()) ?? 0
+        if (d <= 0) return p
+        return { ...p, stockQty: Math.max(0, p.stockQty - d) }
+      })
+      return {
+        ...prev,
+        business: {
+          ...prev.business,
+          nextInvoiceNumber: prev.business.nextInvoiceNumber + 1,
+        },
+        products: nextProducts,
+        documents: [newInvoice, ...prev.documents],
+      }
+    })
     setActiveTab('documents')
     setActiveDocType('invoice')
     setPreviewDocId(newInvoice.id)

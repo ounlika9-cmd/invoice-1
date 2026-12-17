@@ -91,7 +91,7 @@ export function formatQtyWithUnit(qty: number, unit: string): string {
   return cleanUnit ? `${qtyText} ${cleanUnit}` : qtyText
 }
 
-/** Formats unified base-unit stock cleanly into Cases + Retail units (e.g. "5 កេស + 4 សន្លឹក") */
+/** Formats unified base-unit stock cleanly into Cases + Retail units (e.g. "3 កេស 23 សន្លឹក") */
 export function formatStockBreakdown(
   stockQty: number,
   retailUnit: string,
@@ -120,12 +120,12 @@ export function formatStockBreakdown(
 
   const primary =
     remainder > 0
-      ? `${cases.toLocaleString()} ${wUnit} + ${remainder.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`
+      ? `${cases.toLocaleString()} ${wUnit} ${remainder.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`
       : `${cases.toLocaleString()} ${wUnit}`
 
   return {
     primary,
-    detail: `សរុប ${safeQty.toLocaleString()}${rUnit ? ` ${rUnit}` : ''}`,
+    detail: `សរុប ${safeQty.toLocaleString()}${rUnit ? ` ${rUnit}` : ''} (1 ${wUnit} = ${perCase})`,
   }
 }
 
