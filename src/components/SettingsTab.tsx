@@ -15,10 +15,19 @@ import {
   QrCode,
   RotateCcw,
   Save,
+  Shield,
+  ShieldCheck,
   Trash2,
   Upload,
   X,
 } from 'lucide-react'
+import {
+  formatLicenseDate,
+  getOrCreateDeviceId,
+  getPlanLabelKm,
+  getShortDeviceId,
+  type CachedLicense,
+} from '../lib/licenseService'
 import {
   APP_THEMES,
   INVOICE_LAYOUTS,
@@ -43,6 +52,9 @@ interface SettingsTabProps {
   onRestoreData: (restored: AppData) => void
   onResetSample: () => void
   onToast: (message: string) => void
+  license: CachedLicense | null
+  isLicenseBackendConfigured: boolean
+  onOpenAdmin: () => void
 }
 
 const APP_THEME_ORDER: AppThemeId[] = ['blue', 'red', 'pink', 'sky', 'emerald', 'purple']
@@ -55,6 +67,9 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
   onRestoreData,
   onResetSample,
   onToast,
+  license,
+  isLicenseBackendConfigured,
+  onOpenAdmin,
 }) => {
   const [form, setForm] = useState<BusinessProfile>(data.business)
   const [newUnit, setNewUnit] = useState('')
@@ -679,6 +694,65 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>លុបទិន្នន័យទាំងអស់ទៅសូន្យ (Reset All Data)</span>
+          </button>
+        </section>
+
+        {/* Section 6: License Info & Owner Admin Panel */}
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+              <ShieldCheck className="h-4 w-4 text-blue-600" />
+              <span>អាជ្ញាប័ណ្ណកម្មវិធី (1 Code = 1 Device)</span>
+            </div>
+            {license ? (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                បានបើកដំណើរការ
+              </span>
+            ) : !isLicenseBackendConfigured ? (
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                មិនទាន់ភ្ជាប់ Supabase
+              </span>
+            ) : null}
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[12.5px] text-slate-700">
+            {license ? (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">លេខកូដអាជ្ញាប័ណ្ណ៖</span>
+                  <span className="font-sku font-bold text-slate-900">{license.code}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">គម្រោង៖</span>
+                  <span className="font-semibold text-slate-900">
+                    {getPlanLabelKm(license.planType)}
+                    {license.expiresAt ? ` (ដល់ ${formatLicenseDate(license.expiresAt)})` : ''}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">លេខសម្គាល់ឧបករណ៍៖</span>
+                  <span className="font-sku font-semibold text-slate-700">
+                    {getShortDeviceId(license.deviceId)}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">លេខសម្គាល់ឧបករណ៍នេះ៖</span>
+                <span className="font-sku font-bold text-slate-800">
+                  {getShortDeviceId(getOrCreateDeviceId())}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenAdmin}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 py-2.5 text-[13px] font-bold text-blue-800 transition hover:bg-blue-100"
+          >
+            <Shield className="h-4 w-4 text-blue-600" />
+            <span>ផ្ទាំងគ្រប់គ្រងអេតមីន (Admin Panel)</span>
           </button>
         </section>
       </form>

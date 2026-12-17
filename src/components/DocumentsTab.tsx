@@ -27,6 +27,7 @@ interface DocumentsTabProps {
   onCreateNew: (type: DocType) => void
   onOpenSettings: () => void
   onOpenReports: () => void
+  onLogoTap?: () => void
 }
 
 const APP_THEME_ORDER: AppThemeId[] = ['blue', 'red', 'pink', 'sky', 'emerald', 'purple']
@@ -43,6 +44,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   onCreateNew,
   onOpenSettings,
   onOpenReports,
+  onLogoTap,
 }) => {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
@@ -107,7 +109,8 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             <img
               src="/logo-192.png"
               alt="Invoice KH"
-              className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
+              onClick={onLogoTap}
+              className="h-12 w-12 shrink-0 cursor-pointer rounded-2xl object-cover shadow-md ring-2 ring-white/30"
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-1.5">
