@@ -39,6 +39,23 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
   const docTitleKm = isQuotation ? 'សម្រង់តម្លៃ' : 'វិក្កយបត្រ'
   const docTitleEn = isQuotation ? 'QUOTATION' : 'INVOICE'
 
+  const showImg = template.showItemImage
+  const showCode = template.showItemCode
+
+  // Dynamic column widths so Photo, Code, and Item Name each have their OWN dedicated crisp column
+  const colWidths = {
+    index: '5.5%',
+    photo: showImg ? '11%' : '0%',
+    code: showCode ? '13.5%' : '0%',
+    name: showImg && showCode ? '28%' : showImg ? '41.5%' : showCode ? '39%' : '52.5%',
+    qty: '11.5%',
+    price: '14.5%',
+    total: '16%',
+  }
+
+  const totalColCount = 5 + (showImg ? 1 : 0) + (showCode ? 1 : 0)
+  const classicLeftBlankSpan = 2 + (showImg ? 1 : 0) + (showCode ? 1 : 0)
+
   // Shared Status Pill
   const renderStatusPill = (inverted = false) => {
     if (isQuotation || !template.showPaidStamp) return null
@@ -47,7 +64,9 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
       return (
         <span
           className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
-            isPaid ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-emerald-300/60' : 'bg-white/20 text-white ring-1 ring-white/40'
+            isPaid
+              ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-emerald-300/60'
+              : 'bg-white/20 text-white ring-1 ring-white/40'
           }`}
         >
           {isPaid ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
@@ -107,8 +126,49 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
     </div>
   )
 
+  // Shared Dedicated Photo Cell
+  const renderPhotoBox = (imageDataUrl?: string, alt = 'Item') => (
+    <div className="mx-auto flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:h-9 sm:w-9">
+      {imageDataUrl ? (
+        <img src={imageDataUrl} alt={alt} className="h-full w-full object-cover" />
+      ) : (
+        <Package className="h-3.5 w-3.5 text-slate-300" />
+      )}
+    </div>
+  )
+
+  // Shared Dedicated Code Badge
+  const renderCodeBadge = (code?: string) =>
+    code?.trim() ? (
+      <span
+        className="font-sku inline-block max-w-full truncate rounded px-1.5 py-0.5 text-[8.5px] font-bold sm:text-[9px]"
+        style={{
+          backgroundColor: theme.softBg,
+          color: theme.badgeText,
+          border: `1px solid ${theme.primary}30`,
+        }}
+      >
+        {code}
+      </span>
+    ) : (
+      <span className="text-slate-300">-</span>
+    )
+
+  // Shared Dynamic Colgroup for all tabular layouts
+  const renderColGroup = () => (
+    <colgroup>
+      <col style={{ width: colWidths.index }} />
+      {showImg && <col style={{ width: colWidths.photo }} />}
+      {showCode && <col style={{ width: colWidths.code }} />}
+      <col style={{ width: colWidths.name }} />
+      <col style={{ width: colWidths.qty }} />
+      <col style={{ width: colWidths.price }} />
+      <col style={{ width: colWidths.total }} />
+    </colgroup>
+  )
+
   // ---------------------------------------------------------------------------
-  // 0. 80mm THERMAL PORTRAIT RECEIPT (overrides layout when 80mm paper selected)
+  // 0. 80mm THERMAL PORTRAIT RECEIPT
   // ---------------------------------------------------------------------------
   if (isThermal) {
     return (
@@ -178,20 +238,37 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             const amount = calculateItemAmount(item)
             return (
               <div key={item.id} className="flex items-start gap-2 py-2 text-[10px]">
-                {template.showItemImage && item.imageDataUrl && (
-                  <img
-                    src={item.imageDataUrl}
-                    alt={item.name}
-                    className="h-8 w-8 shrink-0 rounded-md border border-slate-200 object-cover"
-                  />
+                {showImg && (
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+                    {item.imageDataUrl ? (
+                      <img
+                        src={item.imageDataUrl}
+                        alt={item.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center">
+                        <Package className="h-4 w-4 text-slate-300" />
+                      </div>
+                    )}
+                  </div>
                 )}
                 <div className="min-w-0 flex-1">
+                  {showCode && item.code && (
+                    <div className="mb-0.5">
+                      <span
+                        className="font-sku rounded px-1.5 py-[1px] text-[8.5px] font-bold"
+                        style={{ backgroundColor: theme.softBg, color: theme.primary }}
+                      >
+                        កូដ: {item.code}
+                      </span>
+                    </div>
+                  )}
                   <div className="font-semibold text-slate-900">
                     {idx + 1}. {item.name}
                   </div>
                   <div className="mt-0.5 flex items-center justify-between text-[9.5px] text-slate-600">
                     <span>
-                      {template.showItemCode && item.code ? `[${item.code}] ` : ''}
                       {formatQtyWithUnit(item.qty, item.unit)} ×{' '}
                       {formatMoney(item.unitPrice, doc.currency)}
                     </span>
@@ -271,7 +348,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         className={`invoice-portrait-sheet ${fontClass} relative mx-auto flex flex-col overflow-hidden bg-white text-slate-900 shadow-xl ring-1 ring-slate-200/80 select-text`}
         style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
       >
-        {/* Full-Width Colored Corporate Header Banner */}
         <div
           className={`${isA5 ? 'px-4 py-4' : 'px-5 py-5 sm:px-6'} text-white`}
           style={{
@@ -330,7 +406,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         </div>
 
         <div className="flex flex-1 flex-col px-4 pt-4 pb-5 sm:px-6">
-          {/* Two Side-by-Side Formal Info Cards */}
           <div className="grid grid-cols-12 gap-2.5 text-[9.5px] sm:text-[10.5px]">
             <div className="col-span-7 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5">
               <div
@@ -369,59 +444,63 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Formal Bordered Grid Table */}
+          {/* Separate Photo, Code, and Item Name Columns */}
           <div className="mt-3.5 overflow-hidden rounded-lg border border-slate-300">
-            <table className="w-full border-collapse text-[9.5px] sm:text-[10.5px]" style={{ tableLayout: 'fixed' }}>
-              <colgroup>
-                <col style={{ width: '6.5%' }} />
-                <col style={{ width: '44.5%' }} />
-                <col style={{ width: '14%' }} />
-                <col style={{ width: '16.5%' }} />
-                <col style={{ width: '18.5%' }} />
-              </colgroup>
+            <table className="w-full border-collapse text-[9px] sm:text-[10px]" style={{ tableLayout: 'fixed' }}>
+              {renderColGroup()}
               <thead>
                 <tr style={{ backgroundColor: theme.softBg, color: theme.primaryDark }}>
-                  <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">#</th>
-                  <th className="border-b border-r border-slate-300 py-2 px-2 text-left font-bold">
-                    ទំនិញ {template.showItemCode ? '& លេខកូដ' : ''}
+                  <th className="border-b border-r border-slate-300 py-2 px-0.5 text-center font-bold">#</th>
+                  {showImg && (
+                    <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">
+                      រូបភាព
+                    </th>
+                  )}
+                  {showCode && (
+                    <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">
+                      លេខកូដ
+                    </th>
+                  )}
+                  <th className="border-b border-r border-slate-300 py-2 px-1.5 text-left font-bold">
+                    ឈ្មោះទំនិញ
                   </th>
-                  <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">ចំនួន</th>
-                  <th className="border-b border-r border-slate-300 py-2 px-1.5 text-right font-bold">តម្លៃ</th>
-                  <th className="border-b border-slate-300 py-2 px-2 text-right font-bold">សរុប</th>
+                  <th className="border-b border-r border-slate-300 py-2 px-1 text-center font-bold">
+                    ចំនួន
+                  </th>
+                  <th className="border-b border-r border-slate-300 py-2 px-1 text-right font-bold">
+                    តម្លៃ
+                  </th>
+                  <th className="border-b border-slate-300 py-2 px-1.5 text-right font-bold">
+                    សរុប
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {doc.items.map((item, idx) => (
                   <tr key={item.id}>
-                    <td className="border-r border-slate-200 py-2 px-1 text-center text-slate-500">
+                    <td className="border-r border-slate-200 py-1.5 px-0.5 text-center text-slate-500 align-middle">
                       {idx + 1}
                     </td>
-                    <td className="border-r border-slate-200 py-2 px-2">
-                      <div className="flex items-center gap-2">
-                        {template.showItemImage && item.imageDataUrl && (
-                          <img
-                            src={item.imageDataUrl}
-                            alt={item.name}
-                            className="h-8 w-8 shrink-0 rounded-md border border-slate-200 object-cover"
-                          />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="font-semibold text-slate-900 break-words">{item.name}</div>
-                          {template.showItemCode && item.code && (
-                            <div className="font-sku text-[8.5px] font-semibold text-slate-500">
-                              Code: {item.code}
-                            </div>
-                          )}
-                        </div>
-                      </div>
+                    {showImg && (
+                      <td className="border-r border-slate-200 py-1.5 px-1 text-center align-middle">
+                        {renderPhotoBox(item.imageDataUrl, item.name)}
+                      </td>
+                    )}
+                    {showCode && (
+                      <td className="border-r border-slate-200 py-1.5 px-1 text-center align-middle">
+                        {renderCodeBadge(item.code)}
+                      </td>
+                    )}
+                    <td className="border-r border-slate-200 py-1.5 px-1.5 font-semibold text-slate-900 break-words align-middle">
+                      {item.name}
                     </td>
-                    <td className="border-r border-slate-200 py-2 px-1 text-center text-slate-700">
+                    <td className="border-r border-slate-200 py-1.5 px-1 text-center text-slate-700 align-middle">
                       {formatQtyWithUnit(item.qty, item.unit)}
                     </td>
-                    <td className="border-r border-slate-200 py-2 px-1.5 text-right text-slate-700 tabular-nums">
+                    <td className="border-r border-slate-200 py-1.5 px-1 text-right text-slate-700 tabular-nums align-middle">
                       {formatMoney(item.unitPrice, doc.currency)}
                     </td>
-                    <td className="py-2 px-2 text-right font-bold text-slate-900 tabular-nums">
+                    <td className="py-1.5 px-1.5 text-right font-bold text-slate-900 tabular-nums align-middle">
                       {formatMoney(calculateItemAmount(item), doc.currency)}
                     </td>
                   </tr>
@@ -430,7 +509,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </table>
           </div>
 
-          {/* Lower Split */}
           <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-3">
             <div className="col-span-6">{renderQrAndNotes()}</div>
             <div className="col-span-6 overflow-hidden rounded-lg border border-slate-300">
@@ -497,7 +575,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
       >
         <div className={`flex flex-1 flex-col ${padClass}`}>
-          {/* Minimal Editorial Top Header */}
           <div className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-4">
             <div className="min-w-0 flex-1">
               <div
@@ -534,7 +611,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Open Two-Column Metadata */}
           <div className="mt-4 grid grid-cols-12 gap-3 text-[9.5px] sm:text-[10.5px]">
             <div className="col-span-6 space-y-0.5">
               <div className="text-[8.5px] font-bold tracking-widest text-slate-400 uppercase">
@@ -565,22 +641,18 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Hairline Borderless Product Table */}
+          {/* Separate Photo, Code, and Item Name Columns */}
           <table
-            className="mt-5 w-full border-collapse text-[9.5px] sm:text-[10.5px]"
+            className="mt-5 w-full border-collapse text-[9px] sm:text-[10px]"
             style={{ tableLayout: 'fixed' }}
           >
-            <colgroup>
-              <col style={{ width: '6%' }} />
-              <col style={{ width: '46%' }} />
-              <col style={{ width: '13%' }} />
-              <col style={{ width: '16.5%' }} />
-              <col style={{ width: '18.5%' }} />
-            </colgroup>
+            {renderColGroup()}
             <thead>
-              <tr className="border-y border-slate-300 text-[9px] font-bold tracking-wider text-slate-500 uppercase">
-                <th className="py-2 text-left">#</th>
-                <th className="py-2 text-left">ទំនិញ / ITEM</th>
+              <tr className="border-y border-slate-300 text-[8.5px] font-bold tracking-wider text-slate-500 uppercase sm:text-[9px]">
+                <th className="py-2 text-center">#</th>
+                {showImg && <th className="py-2 text-center">រូបភាព</th>}
+                {showCode && <th className="py-2 text-center">លេខកូដ</th>}
+                <th className="py-2 px-1.5 text-left">ឈ្មោះទំនិញ</th>
                 <th className="py-2 text-center">ចំនួន</th>
                 <th className="py-2 text-right">តម្លៃ</th>
                 <th className="py-2 text-right">សរុប</th>
@@ -589,31 +661,27 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             <tbody className="divide-y divide-slate-100">
               {doc.items.map((item, idx) => (
                 <tr key={item.id}>
-                  <td className="py-2.5 text-slate-400 align-middle">{idx + 1}</td>
-                  <td className="py-2.5 pr-2 align-middle">
-                    <div className="flex items-center gap-2">
-                      {template.showItemImage && item.imageDataUrl && (
-                        <img
-                          src={item.imageDataUrl}
-                          alt={item.name}
-                          className="h-8 w-8 shrink-0 rounded-md border border-slate-200 object-cover"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-slate-900 break-words">{item.name}</div>
-                        {template.showItemCode && item.code && (
-                          <div className="font-sku text-[8.5px] text-slate-400">{item.code}</div>
-                        )}
-                      </div>
-                    </div>
+                  <td className="py-2 text-center text-slate-400 align-middle">{idx + 1}</td>
+                  {showImg && (
+                    <td className="py-2 px-0.5 text-center align-middle">
+                      {renderPhotoBox(item.imageDataUrl, item.name)}
+                    </td>
+                  )}
+                  {showCode && (
+                    <td className="py-2 px-0.5 text-center align-middle">
+                      {renderCodeBadge(item.code)}
+                    </td>
+                  )}
+                  <td className="py-2 px-1.5 font-semibold text-slate-900 break-words align-middle">
+                    {item.name}
                   </td>
-                  <td className="py-2.5 text-center text-slate-700 align-middle">
+                  <td className="py-2 text-center text-slate-700 align-middle">
                     {formatQtyWithUnit(item.qty, item.unit)}
                   </td>
-                  <td className="py-2.5 text-right text-slate-600 tabular-nums align-middle">
+                  <td className="py-2 text-right text-slate-600 tabular-nums align-middle">
                     {formatMoney(item.unitPrice, doc.currency)}
                   </td>
-                  <td className="py-2.5 text-right font-bold text-slate-900 tabular-nums align-middle">
+                  <td className="py-2 text-right font-bold text-slate-900 tabular-nums align-middle">
                     {formatMoney(calculateItemAmount(item), doc.currency)}
                   </td>
                 </tr>
@@ -621,7 +689,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </tbody>
           </table>
 
-          {/* Minimalist Totals */}
           <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-4 border-t border-slate-200 pt-3.5">
             <div className="col-span-6">{renderQrAndNotes()}</div>
             <div className="col-span-6 space-y-1.5 text-[10px]">
@@ -685,7 +752,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
       >
         <div className={`flex flex-1 flex-col ${padClass}`}>
-          {/* Centered Formal Business Header */}
           <div className="flex flex-col items-center text-center">
             {template.showLogo && business.logoDataUrl && (
               <img
@@ -720,7 +786,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Two-Column Meta Row */}
           <div className="mb-2 flex items-start justify-between gap-2 text-[9.5px] leading-relaxed text-slate-700 sm:text-[10.5px]">
             <div className="min-w-0 flex-1">
               <div className="truncate">
@@ -744,35 +809,38 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Structured Khmer Boxed Table with Seamless Summary Rows */}
+          {/* Structured Khmer Boxed Table with Separate Photo & Code Columns */}
           <table
-            className="w-full border-collapse text-[9.5px] sm:text-[10.5px]"
+            className="w-full border-collapse text-[9px] sm:text-[10px]"
             style={{ tableLayout: 'fixed' }}
           >
-            <colgroup>
-              <col style={{ width: '7%' }} />
-              <col style={{ width: '44%' }} />
-              <col style={{ width: '14%' }} />
-              <col style={{ width: '16.5%' }} />
-              <col style={{ width: '18.5%' }} />
-            </colgroup>
+            {renderColGroup()}
             <thead>
               <tr style={{ backgroundColor: theme.softBg, color: theme.primaryDark }}>
-                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
-                  ល.រ<div className="text-[8.5px]">No.</div>
+                <th className="py-1.5 px-0.5 text-center font-bold" style={{ border: gridBorder }}>
+                  ល.រ<div className="text-[8px]">No.</div>
                 </th>
-                <th className="py-1.5 px-2 text-center font-bold" style={{ border: gridBorder }}>
-                  ឈ្មោះទំនិញ {template.showItemCode ? 'និងកូដ' : ''}
-                  <div className="text-[8.5px]">Item &amp; Code</div>
+                {showImg && (
+                  <th className="py-1.5 px-0.5 text-center font-bold" style={{ border: gridBorder }}>
+                    រូបភាព<div className="text-[8px]">Photo</div>
+                  </th>
+                )}
+                {showCode && (
+                  <th className="py-1.5 px-0.5 text-center font-bold" style={{ border: gridBorder }}>
+                    លេខកូដ<div className="text-[8px]">Code</div>
+                  </th>
+                )}
+                <th className="py-1.5 px-1.5 text-center font-bold" style={{ border: gridBorder }}>
+                  ឈ្មោះទំនិញ<div className="text-[8px]">Item</div>
+                </th>
+                <th className="py-1.5 px-0.5 text-center font-bold" style={{ border: gridBorder }}>
+                  ចំនួន<div className="text-[8px]">Qty</div>
                 </th>
                 <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
-                  ចំនួន<div className="text-[8.5px]">Qty</div>
+                  តម្លៃ<div className="text-[8px]">Price</div>
                 </th>
                 <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
-                  តម្លៃ<div className="text-[8.5px]">Price</div>
-                </th>
-                <th className="py-1.5 px-1 text-center font-bold" style={{ border: gridBorder }}>
-                  សរុប<div className="text-[8.5px]">Amount</div>
+                  សរុប<div className="text-[8px]">Amount</div>
                 </th>
               </tr>
             </thead>
@@ -780,48 +848,70 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               {doc.items.map((item, idx) => (
                 <tr key={item.id}>
                   <td
-                    className="py-1.5 px-1 text-center align-middle"
-                    style={{ borderLeft: gridBorder, borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                    className="py-1.5 px-0.5 text-center align-middle"
+                    style={{
+                      borderLeft: gridBorder,
+                      borderRight: gridBorder,
+                      borderBottom: `1px solid ${theme.primary}25`,
+                    }}
                   >
                     {idx + 1}
                   </td>
+                  {showImg && (
+                    <td
+                      className="py-1.5 px-0.5 text-center align-middle"
+                      style={{
+                        borderRight: gridBorder,
+                        borderBottom: `1px solid ${theme.primary}25`,
+                      }}
+                    >
+                      {renderPhotoBox(item.imageDataUrl, item.name)}
+                    </td>
+                  )}
+                  {showCode && (
+                    <td
+                      className="py-1.5 px-0.5 text-center align-middle"
+                      style={{
+                        borderRight: gridBorder,
+                        borderBottom: `1px solid ${theme.primary}25`,
+                      }}
+                    >
+                      {renderCodeBadge(item.code)}
+                    </td>
+                  )}
                   <td
-                    className="py-1.5 px-2 align-middle"
-                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                    className="py-1.5 px-1.5 font-semibold text-slate-900 break-words align-middle"
+                    style={{
+                      borderRight: gridBorder,
+                      borderBottom: `1px solid ${theme.primary}25`,
+                    }}
                   >
-                    <div className="flex items-center gap-2">
-                      {template.showItemImage && item.imageDataUrl && (
-                        <img
-                          src={item.imageDataUrl}
-                          alt={item.name}
-                          className="h-7 w-7 shrink-0 rounded border border-slate-200 object-cover"
-                        />
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold text-slate-900 break-words">{item.name}</div>
-                        {template.showItemCode && item.code && (
-                          <div className="font-sku text-[8.5px]" style={{ color: theme.primary }}>
-                            {item.code}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    {item.name}
                   </td>
                   <td
-                    className="py-1.5 px-1 text-center align-middle"
-                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                    className="py-1.5 px-0.5 text-center align-middle"
+                    style={{
+                      borderRight: gridBorder,
+                      borderBottom: `1px solid ${theme.primary}25`,
+                    }}
                   >
                     {formatQtyWithUnit(item.qty, item.unit)}
                   </td>
                   <td
-                    className="py-1.5 px-1.5 text-right tabular-nums align-middle"
-                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                    className="py-1.5 px-1 text-right tabular-nums align-middle"
+                    style={{
+                      borderRight: gridBorder,
+                      borderBottom: `1px solid ${theme.primary}25`,
+                    }}
                   >
                     {formatMoney(item.unitPrice, doc.currency)}
                   </td>
                   <td
-                    className="py-1.5 px-1.5 text-right font-bold tabular-nums align-middle"
-                    style={{ borderRight: gridBorder, borderBottom: `1px solid ${theme.primary}25` }}
+                    className="py-1.5 px-1 text-right font-bold tabular-nums align-middle"
+                    style={{
+                      borderRight: gridBorder,
+                      borderBottom: `1px solid ${theme.primary}25`,
+                    }}
                   >
                     {formatMoney(calculateItemAmount(item), doc.currency)}
                   </td>
@@ -831,6 +921,8 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               {Array.from({ length: fillerCount }).map((_, idx) => (
                 <tr key={`fill-${idx}`}>
                   <td className="h-[22px]" style={{ borderLeft: gridBorder, borderRight: gridBorder }} />
+                  {showImg && <td className="h-[22px]" style={{ borderRight: gridBorder }} />}
+                  {showCode && <td className="h-[22px]" style={{ borderRight: gridBorder }} />}
                   <td className="h-[22px]" style={{ borderRight: gridBorder }} />
                   <td className="h-[22px]" style={{ borderRight: gridBorder }} />
                   <td className="h-[22px]" style={{ borderRight: gridBorder }} />
@@ -839,11 +931,11 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               ))}
 
               <tr>
-                <td colSpan={5} className="p-0" style={{ borderTop: gridBorder }} />
+                <td colSpan={totalColCount} className="p-0" style={{ borderTop: gridBorder }} />
               </tr>
 
               <tr>
-                <td colSpan={2} className="p-0" />
+                <td colSpan={classicLeftBlankSpan} className="p-0" />
                 <td
                   colSpan={2}
                   className="py-1.5 px-2 text-left font-medium text-slate-700"
@@ -861,7 +953,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
               {totals.discountAmount > 0 && (
                 <tr>
-                  <td colSpan={2} className="p-0" />
+                  <td colSpan={classicLeftBlankSpan} className="p-0" />
                   <td
                     colSpan={2}
                     className="py-1.5 px-2 text-left text-rose-600"
@@ -880,7 +972,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
               {totals.deliveryFee > 0 && (
                 <tr>
-                  <td colSpan={2} className="p-0" />
+                  <td colSpan={classicLeftBlankSpan} className="p-0" />
                   <td
                     colSpan={2}
                     className="py-1.5 px-2 text-left text-slate-700"
@@ -898,7 +990,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               )}
 
               <tr>
-                <td colSpan={2} className="p-0" />
+                <td colSpan={classicLeftBlankSpan} className="p-0" />
                 <td
                   colSpan={2}
                   className="py-2 px-2 text-left font-bold"
@@ -927,7 +1019,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
               {template.showDualCurrency && (
                 <tr>
-                  <td colSpan={2} className="p-0" />
+                  <td colSpan={classicLeftBlankSpan} className="p-0" />
                   <td
                     colSpan={2}
                     className="py-1 px-2 text-left text-[9px] text-slate-500"
@@ -964,7 +1056,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         style={{ width: '100%', maxWidth: `${paper.maxWidthPx}px`, minHeight: sheetMinHeight }}
       >
         <div className={`flex flex-1 flex-col gap-3 ${padClass}`}>
-          {/* Top Brand Order Card */}
           <div
             className="rounded-2xl p-4 text-white shadow-sm"
             style={{
@@ -1028,7 +1119,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Delivery Customer Card */}
           <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
             <div
               className="mb-1.5 flex items-center gap-1.5 text-[9.5px] font-bold tracking-wider uppercase"
@@ -1059,7 +1149,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {/* Visual Product Cards List (Big Product Photos & SKU Badges!) */}
+          {/* Visual Product Cards: Dedicated Photo slot + Dedicated Code column + Name */}
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1 text-[10px] font-bold text-slate-500">
               <span>បញ្ជីទំនិញកម្ម៉ង់ ({doc.items.length} មុខ)</span>
@@ -1069,35 +1159,42 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             {doc.items.map((item, idx) => (
               <div
                 key={item.id}
-                className="flex items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xs"
+                className="grid grid-cols-12 items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xs"
               >
-                {template.showItemImage && (
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
-                    {item.imageDataUrl ? (
-                      <img
-                        src={item.imageDataUrl}
-                        alt={item.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <Package className="h-5 w-5 text-slate-300" />
-                    )}
+                {showImg && (
+                  <div className="col-span-2 flex justify-center">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                      {item.imageDataUrl ? (
+                        <img
+                          src={item.imageDataUrl}
+                          alt={item.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <Package className="h-5 w-5 text-slate-300" />
+                      )}
+                    </div>
                   </div>
                 )}
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[9.5px] font-bold text-slate-400">#{idx + 1}</span>
-                    {template.showItemCode && item.code && (
-                      <span
-                        className="font-sku rounded-md px-1.5 py-0.5 text-[9px] font-bold"
-                        style={{ backgroundColor: theme.softBg, color: theme.primary }}
-                      >
-                        {item.code}
-                      </span>
-                    )}
+                {showCode && (
+                  <div className="col-span-2 flex flex-col items-center justify-center border-x border-slate-100 px-1 text-center">
+                    <span className="text-[8px] font-semibold text-slate-400">កូដ</span>
+                    <div className="mt-0.5">{renderCodeBadge(item.code)}</div>
                   </div>
-                  <div className="mt-0.5 text-[11px] font-bold leading-snug text-slate-900">
+                )}
+
+                <div
+                  className={`${
+                    showImg && showCode
+                      ? 'col-span-5'
+                      : showImg || showCode
+                        ? 'col-span-7'
+                        : 'col-span-9'
+                  } min-w-0`}
+                >
+                  <div className="text-[11px] font-bold leading-snug text-slate-900 break-words">
+                    <span className="mr-1 text-[9.5px] text-slate-400">#{idx + 1}</span>
                     {item.name}
                   </div>
                   <div className="mt-0.5 text-[9.5px] text-slate-500">
@@ -1105,9 +1202,9 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   </div>
                 </div>
 
-                <div className="shrink-0 text-right">
+                <div className="col-span-3 text-right">
                   <div
-                    className="text-[12px] font-extrabold tabular-nums"
+                    className="text-[11.5px] font-extrabold tabular-nums"
                     style={{ color: theme.primary }}
                   >
                     {formatMoney(calculateItemAmount(item), doc.currency)}
@@ -1117,7 +1214,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             ))}
           </div>
 
-          {/* Payment Breakdown + QR Card */}
           <div className="avoid-break rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs">
             <div className="grid grid-cols-12 items-center gap-3">
               <div className="col-span-5">{renderQrAndNotes()}</div>
@@ -1181,14 +1277,13 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
         boxSizing: 'border-box',
       }}
     >
-      {/* Top Signature Dual-Tone Ribbon */}
+      {/* Top Accent Dual-Tone Ribbon */}
       <div className="flex h-2 w-full">
         <div className="w-[72%]" style={{ backgroundColor: theme.primary }} />
         <div className="w-[28%]" style={{ backgroundColor: theme.secondary }} />
       </div>
 
       <div className={`flex flex-1 flex-col ${padClass}`}>
-        {/* Asymmetric Executive Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             {template.showLogo &&
@@ -1264,7 +1359,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
         </div>
 
-        {/* Customer Info & Billing Strip */}
         <div
           className="mt-3.5 grid grid-cols-12 gap-2 rounded-xl border p-2.5 text-[9.5px] sm:p-3 sm:text-[10.5px]"
           style={{
@@ -1307,26 +1401,20 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
         </div>
 
-        {/* Modern Product Table */}
+        {/* Modern Product Table with Separate Photo, Code, and Item Name Columns */}
         <div className="mt-3.5 overflow-hidden rounded-xl border" style={{ borderColor: theme.border }}>
-          <table className="w-full border-collapse text-[9.5px] sm:text-[10.5px]" style={{ tableLayout: 'fixed' }}>
-            <colgroup>
-              <col style={{ width: '6.5%' }} />
-              <col style={{ width: '44.5%' }} />
-              <col style={{ width: '14%' }} />
-              <col style={{ width: '16.5%' }} />
-              <col style={{ width: '18.5%' }} />
-            </colgroup>
+          <table className="w-full border-collapse text-[9px] sm:text-[10px]" style={{ tableLayout: 'fixed' }}>
+            {renderColGroup()}
 
             <thead>
               <tr style={{ backgroundColor: theme.primary, color: '#ffffff' }}>
-                <th className="py-2 px-1 text-center font-semibold">#</th>
-                <th className="py-2 px-2 text-left font-semibold">
-                  ទំនិញ {template.showItemCode ? 'និងលេខកូដ' : ''} / Product
-                </th>
-                <th className="py-2 px-1 text-center font-semibold">ចំនួន / Qty</th>
-                <th className="py-2 px-1.5 text-right font-semibold">តម្លៃ / Price</th>
-                <th className="py-2 px-2 text-right font-semibold">សរុប / Total</th>
+                <th className="py-2 px-0.5 text-center font-semibold">#</th>
+                {showImg && <th className="py-2 px-1 text-center font-semibold">រូបភាព</th>}
+                {showCode && <th className="py-2 px-1 text-center font-semibold">លេខកូដ</th>}
+                <th className="py-2 px-1.5 text-left font-semibold">ឈ្មោះទំនិញ</th>
+                <th className="py-2 px-0.5 text-center font-semibold">ចំនួន</th>
+                <th className="py-2 px-1 text-right font-semibold">តម្លៃ</th>
+                <th className="py-2 px-1.5 text-right font-semibold">សរុប</th>
               </tr>
             </thead>
 
@@ -1335,54 +1423,35 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                 const lineAmount = calculateItemAmount(item)
                 return (
                   <tr key={item.id} className={idx % 2 === 1 ? 'bg-slate-50/75' : 'bg-white'}>
-                    <td className="py-2 px-1 text-center font-medium text-slate-500 align-middle">
+                    <td className="py-2 px-0.5 text-center font-medium text-slate-500 align-middle">
                       {idx + 1}
                     </td>
 
-                    <td className="py-2 px-2 align-middle">
-                      <div className="flex items-center gap-2">
-                        {template.showItemImage && (
-                          <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 sm:h-9 sm:w-9">
-                            {item.imageDataUrl ? (
-                              <img
-                                src={item.imageDataUrl}
-                                alt={item.name}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <Package className="h-4 w-4 text-slate-300" />
-                            )}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="font-semibold leading-snug text-slate-900 break-words">
-                            {item.name}
-                          </div>
-                          {template.showItemCode && item.code?.trim() && (
-                            <span
-                              className="font-sku mt-0.5 inline-block rounded px-1.5 py-[1px] text-[8.5px] font-semibold"
-                              style={{
-                                backgroundColor: theme.softBg,
-                                color: theme.badgeText,
-                                border: `1px solid ${theme.primary}30`,
-                              }}
-                            >
-                              {item.code}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                    {showImg && (
+                      <td className="py-1.5 px-1 text-center align-middle">
+                        {renderPhotoBox(item.imageDataUrl, item.name)}
+                      </td>
+                    )}
+
+                    {showCode && (
+                      <td className="py-1.5 px-1 text-center align-middle">
+                        {renderCodeBadge(item.code)}
+                      </td>
+                    )}
+
+                    <td className="py-2 px-1.5 font-semibold leading-snug text-slate-900 break-words align-middle">
+                      {item.name}
                     </td>
 
-                    <td className="py-2 px-1 text-center font-medium text-slate-700 align-middle">
+                    <td className="py-2 px-0.5 text-center font-medium text-slate-700 align-middle">
                       {formatQtyWithUnit(item.qty, item.unit)}
                     </td>
 
-                    <td className="py-2 px-1.5 text-right text-slate-700 tabular-nums align-middle">
+                    <td className="py-2 px-1 text-right text-slate-700 tabular-nums align-middle">
                       {formatMoney(item.unitPrice, doc.currency)}
                     </td>
 
-                    <td className="py-2 px-2 text-right font-bold text-slate-900 tabular-nums align-middle">
+                    <td className="py-2 px-1.5 text-right font-bold text-slate-900 tabular-nums align-middle">
                       {formatMoney(lineAmount, doc.currency)}
                     </td>
                   </tr>
@@ -1392,7 +1461,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </table>
         </div>
 
-        {/* Lower Split Section */}
         <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-3">
           <div className="col-span-6">{renderQrAndNotes()}</div>
 

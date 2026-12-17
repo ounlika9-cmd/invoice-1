@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   Barcode,
   Camera,
+  Image as ImageIcon,
   Package,
   PackagePlus,
   Percent,
@@ -55,6 +56,10 @@ interface DocumentEditorModalProps {
   onToast: (message: string) => void
 }
 
+function normalizeCodeKey(v: string): string {
+  return v.replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
+}
+
 export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   mode,
   docType,
@@ -99,6 +104,9 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   const [saveNewCustomer, setSaveNewCustomer] = useState<boolean>(!presetCustomer && !initialDoc)
   const [showCustomerPicker, setShowCustomerPicker] = useState<boolean>(false)
   const [showProductPicker, setShowProductPicker] = useState<boolean>(false)
+  const [pickerTab, setPickerTab] = useState<'photo' | 'code'>('photo')
+  const [pickerTargetRowIdx, setPickerTargetRowIdx] = useState<number | null>(null)
+  const [activeCodeRowIdx, setActiveCodeRowIdx] = useState<number | null>(null)
   const [showImageScanner, setShowImageScanner] = useState<boolean>(false)
   const [productSearch, setProductSearch] = useState<string>('')
 
@@ -121,7 +129,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     return [
       {
         id: generateId('item'),
-        code: formatDocNumber(business.productCodePrefix, business.nextProductCodeNumber, 3),
+        code: '',
         name: '',
         qty: 1,
         unit: business.quickUnits[0] ?? '',
@@ -136,7 +144,8 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   const [discountValue, setDiscountValue] = useState<number>(initialDoc?.discountValue ?? 0)
   const [deliveryFee, setDeliveryFee] = useState<number>(
     initialDoc?.deliveryFee ??
-      (docType === 'invoice' && (presetProduct?.currency ?? business.defaultCurrency) === business.defaultCurrency
+      (docType === 'invoice' &&
+      (presetProduct?.currency ?? business.defaultCurrency) === business.defaultCurrency
         ? business.defaultDeliveryFee
         : 0)
   )
@@ -164,9 +173,19 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.code.toLowerCase().includes(q) ||
+        normalizeCodeKey(p.code).includes(normalizeCodeKey(q)) ||
         (p.category || '').toLowerCase().includes(q)
     )
   }, [products, productSearch])
+
+  const convertProductPrice = (p: Product): number => {
+    if (p.currency !== currency && exchangeRate > 0) {
+      return currency === 'KHR'
+        ? Math.round((p.unitPrice * exchangeRate) / 100) * 100
+        : Number((p.unitPrice / exchangeRate).toFixed(2))
+    }
+    return p.unitPrice
+  }
 
   const handleSwitchCurrency = (nextCurrency: Currency) => {
     if (nextCurrency === currency) return
@@ -189,28 +208,33 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     setItems((prev) => prev.map((it, idx) => (idx === index ? { ...it, ...patch } : it)))
   }
 
-  const addEmptyItem = () => {
-    setItems((prev) => [
-      ...prev,
-      {
-        id: generateId('item'),
-        code: `${business.productCodePrefix}${String(business.nextProductCodeNumber + prev.length).padStart(3, '0')}`,
-        name: '',
-        qty: 1,
-        unit: '',
-        unitPrice: 0,
-      },
-    ])
-  }
-
-  const addProductFromCatalog = (p: Product) => {
-    let convertedPrice = p.unitPrice
-    if (p.currency !== currency && exchangeRate > 0) {
-      convertedPrice =
-        currency === 'KHR'
-          ? Math.round((p.unitPrice * exchangeRate) / 100) * 100
-          : Number((p.unitPrice / exchangeRate).toFixed(2))
+  /** Apply a stock product onto a specific row OR append as a new row (identical result via Photo OR Code!) */
+  const applyStockProduct = (p: Product, targetRowIdx: number | null = null) => {
+    const convertedPrice = convertProductPrice(p)
+    const filledPatch: Partial<InvoiceItem> = {
+      productId: p.id,
+      code: p.code,
+      imageDataUrl: p.imageDataUrl,
+      name: p.name,
+      unit: p.unit,
+      unitPrice: convertedPrice,
     }
+
+    if (targetRowIdx !== null) {
+      setItems((prev) =>
+        prev.map((it, idx) =>
+          idx === targetRowIdx
+            ? { ...it, ...filledPatch, qty: it.qty > 0 ? it.qty : 1 }
+            : it
+        )
+      )
+      setPickerTargetRowIdx(null)
+      setShowProductPicker(false)
+      setActiveCodeRowIdx(null)
+      onToast(`បានទាញយក [${p.code}] ${p.name}`)
+      return
+    }
+
     const newItem: InvoiceItem = {
       id: generateId('item'),
       productId: p.id,
@@ -222,13 +246,56 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
       unitPrice: convertedPrice,
     }
     setItems((prev) => {
-      // Replace first empty placeholder row if user hasn't typed anything yet
-      if (prev.length === 1 && !prev[0].name.trim() && prev[0].unitPrice === 0) {
+      if (prev.length === 1 && !prev[0].name.trim() && !prev[0].code.trim() && prev[0].unitPrice === 0) {
         return [newItem]
       }
       return [...prev, newItem]
     })
     onToast(`បានបន្ថែម [${p.code}] ${p.name}`)
+  }
+
+  /** Typing an Item Code automatically matches Stock and fills Photo + Name + Unit + Price! */
+  const handleCodeInputChange = (idx: number, rawValue: string) => {
+    const key = normalizeCodeKey(rawValue)
+    const exactMatch =
+      key.length >= 2
+        ? products.find((p) => normalizeCodeKey(p.code) === key)
+        : undefined
+
+    if (exactMatch) {
+      setItems((prev) =>
+        prev.map((it, i) =>
+          i === idx
+            ? {
+                ...it,
+                productId: exactMatch.id,
+                code: rawValue.toUpperCase(),
+                imageDataUrl: exactMatch.imageDataUrl,
+                name: exactMatch.name,
+                unit: exactMatch.unit,
+                unitPrice: convertProductPrice(exactMatch),
+              }
+            : it
+        )
+      )
+      return
+    }
+
+    updateItem(idx, { code: rawValue, productId: undefined })
+  }
+
+  const addEmptyItem = () => {
+    setItems((prev) => [
+      ...prev,
+      {
+        id: generateId('item'),
+        code: '',
+        name: '',
+        qty: 1,
+        unit: '',
+        unitPrice: 0,
+      },
+    ])
   }
 
   const removeItem = (index: number) => {
@@ -251,9 +318,16 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
     }
   }
 
+  const openRowPicker = (idx: number, tab: 'photo' | 'code') => {
+    setPickerTargetRowIdx(idx)
+    setPickerTab(tab)
+    setProductSearch('')
+    setShowProductPicker(true)
+  }
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const validItems = items.filter((it) => it.name.trim().length > 0)
+    const validItems = items.filter((it) => it.name.trim().length > 0 || it.code.trim().length > 0)
     if (!customerName.trim()) {
       setErrorMsg('សូមបញ្ចូលឈ្មោះអតិថិជន')
       return
@@ -279,7 +353,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
       items: validItems.map((it) => ({
         ...it,
         code: it.code.trim().toUpperCase(),
-        name: it.name.trim(),
+        name: it.name.trim() || it.code.trim().toUpperCase(),
         qty: Math.max(0, Number(it.qty) || 0),
         unit: it.unit.trim(),
         unitPrice: Math.max(0, Number(it.unitPrice) || 0),
@@ -304,7 +378,6 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#F4F7FB]">
-      {/* Hidden shared file input for line-item product photos */}
       <input
         ref={itemFileInputRef}
         type="file"
@@ -529,15 +602,15 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           </div>
         </section>
 
-        {/* Section 3: Line Items with Photo & Item Code (SKU) */}
+        {/* Section 3: Line Items (Dual Photo & Code Picker + Separate Photo & Code Fields) */}
         <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-[13px] font-bold text-slate-800">
-                ៣. បញ្ជីទំនិញ រូបភាព និងលេខកូដអីវ៉ាន់ ({items.length})
+                ៣. បញ្ជីទំនិញ ({items.length} មុខ)
               </h3>
               <p className="text-[11px] text-slate-500">
-                សរុបរង: {formatMoney(totals.subtotal, currency)}
+                ជ្រើសតាម <strong>រូបភាព</strong> ឬ <strong>លេខកូដ</strong> — ទិន្នន័យលោតមកដូចគ្នា!
               </p>
             </div>
 
@@ -552,85 +625,168 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               </button>
 
               {products.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowProductPicker((v) => !v)}
-                  className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
-                >
-                  <PackagePlus className="h-3.5 w-3.5" />
-                  <span>ជ្រើសពីស្តុក ({products.length})</span>
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerTargetRowIdx(null)
+                      setPickerTab('photo')
+                      setShowProductPicker((v) => !(v && pickerTab === 'photo' && pickerTargetRowIdx === null))
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
+                  >
+                    <ImageIcon className="h-3.5 w-3.5" />
+                    <span>ជ្រើសរូប</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPickerTargetRowIdx(null)
+                      setPickerTab('code')
+                      setShowProductPicker((v) => !(v && pickerTab === 'code' && pickerTargetRowIdx === null))
+                    }}
+                    className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-1.5 text-[12px] font-semibold text-blue-700 ring-1 ring-blue-200/80 hover:bg-blue-100"
+                  >
+                    <Barcode className="h-3.5 w-3.5" />
+                    <span>ជ្រើសកូដ</span>
+                  </button>
+                </>
               )}
             </div>
           </div>
 
-          {/* Product Catalog Quick Picker */}
-          {showProductPicker && (
+          {/* Unified Stock Picker: Switch cleanly between Photo Gallery & Code List */}
+          {showProductPicker && products.length > 0 && (
             <div className="mb-4 rounded-2xl border border-blue-200 bg-blue-50/50 p-3">
-              <div className="mb-2 flex items-center justify-between">
+              <div className="mb-2 flex items-center justify-between gap-2">
                 <span className="text-[12px] font-bold text-blue-900">
-                  ចុចលើទំនិញដើម្បីបញ្ចូលក្នុងវិក្កយបត្រ (ភ្ជាប់រូបភាព & កូដអូតូ)
+                  {pickerTargetRowIdx !== null
+                    ? `ជ្រើសទំនិញសម្រាប់ជួរ #${pickerTargetRowIdx + 1} (រូបភាព ឬ លេខកូដ)`
+                    : 'ជ្រើសទំនិញពីស្តុក (រូបភាព ឬ លេខកូដ លោតមកដូចគ្នា)'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => setShowProductPicker(false)}
+                  onClick={() => {
+                    setShowProductPicker(false)
+                    setPickerTargetRowIdx(null)
+                  }}
                   className="rounded-full p-1 text-slate-500 hover:bg-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="relative mb-2">
+              {/* 2-Tab Switcher: By Photo vs By Code */}
+              <div className="mb-2.5 grid grid-cols-2 gap-1 rounded-xl bg-white p-1 ring-1 ring-blue-200/70">
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('photo')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[12px] font-bold transition ${
+                    pickerTab === 'photo'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-blue-700'
+                  }`}
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  <span>ជ្រើសតាមរូបភាព</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPickerTab('code')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[12px] font-bold transition ${
+                    pickerTab === 'code'
+                      ? 'bg-blue-600 text-white shadow-2xs'
+                      : 'text-slate-600 hover:text-blue-700'
+                  }`}
+                >
+                  <Barcode className="h-3.5 w-3.5" />
+                  <span>ជ្រើសតាមលេខកូដ</span>
+                </button>
+              </div>
+
+              <div className="relative mb-2.5">
                 <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  placeholder="ស្វែងរកតាមកូដ ឬឈ្មោះទំនិញ..."
+                  placeholder="ស្វែងរកតាមលេខកូដ ឬឈ្មោះទំនិញ..."
                   className="w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-3 pl-8 text-[12.5px] text-slate-900 outline-none focus:border-blue-600"
                 />
               </div>
 
-              <div className="max-h-52 space-y-1.5 overflow-y-auto">
-                {filteredCatalog.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => addProductFromCatalog(p)}
-                    className="flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:ring-blue-500"
-                  >
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                      {p.imageDataUrl ? (
-                        <img src={p.imageDataUrl} alt={p.name} className="h-full w-full object-cover" />
-                      ) : (
-                        <Package className="h-5 w-5 text-slate-300" />
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-sku rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-bold text-blue-700">
+              {pickerTab === 'photo' ? (
+                /* Visual Photo Grid Picker */
+                <div className="grid max-h-60 grid-cols-3 gap-2 overflow-y-auto sm:grid-cols-4">
+                  {filteredCatalog.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyStockProduct(p, pickerTargetRowIdx)}
+                      className="group flex flex-col overflow-hidden rounded-xl bg-white p-1.5 text-left shadow-2xs ring-1 ring-slate-200/80 transition hover:ring-2 hover:ring-blue-600"
+                    >
+                      <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-slate-50">
+                        {p.imageDataUrl ? (
+                          <img
+                            src={p.imageDataUrl}
+                            alt={p.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <Package className="h-7 w-7 text-slate-300" />
+                        )}
+                        <span className="font-sku absolute right-1 bottom-1 rounded bg-blue-700/90 px-1.5 py-[1px] text-[9px] font-bold text-white">
                           {p.code}
                         </span>
-                        <span className="truncate text-[13px] font-semibold text-slate-900">
+                      </div>
+                      <div className="mt-1 line-clamp-1 text-[11px] font-bold text-slate-900">
+                        {p.name}
+                      </div>
+                      <div className="text-[10.5px] font-bold text-blue-600 tabular-nums">
+                        {formatMoney(p.unitPrice, p.currency)}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                /* Item Code List Picker */
+                <div className="max-h-56 space-y-1.5 overflow-y-auto">
+                  {filteredCatalog.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => applyStockProduct(p, pickerTargetRowIdx)}
+                      className="flex w-full items-center gap-2.5 rounded-xl bg-white p-2 text-left shadow-2xs ring-1 ring-slate-200/70 transition hover:ring-blue-500"
+                    >
+                      <span className="font-sku shrink-0 rounded-lg bg-blue-600 px-2.5 py-1.5 text-[11.5px] font-extrabold text-white">
+                        {p.code}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[13px] font-semibold text-slate-900">
                           {p.name}
-                        </span>
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-2 text-[11.5px] font-semibold text-blue-600 tabular-nums">
+                          <span>
+                            {formatMoney(p.unitPrice, p.currency)}
+                            {p.unit ? ` / ${p.unit}` : ''}
+                          </span>
+                          <span className="text-[10.5px] font-medium text-slate-500">
+                            • ស្តុក: {p.stockQty}
+                          </span>
+                        </div>
                       </div>
-                      <div className="mt-0.5 flex items-center gap-2 text-[11.5px] font-semibold text-blue-600 tabular-nums">
-                        <span>
-                          {formatMoney(p.unitPrice, p.currency)}
-                          {p.unit ? ` / ${p.unit}` : ''}
-                        </span>
-                        <span className="text-[10.5px] font-medium text-slate-500">
-                          • ស្តុក: {p.stockQty}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
-                      <Plus className="h-4 w-4" />
-                    </span>
-                  </button>
-                ))}
-              </div>
+                      {p.imageDataUrl && (
+                        <img
+                          src={p.imageDataUrl}
+                          alt={p.name}
+                          className="h-9 w-9 shrink-0 rounded-lg border border-slate-200 object-cover"
+                        />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -638,6 +794,21 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <div className="space-y-3">
             {items.map((item, idx) => {
               const rowTotal = calculateItemAmount(item)
+              const codeSuggestions =
+                activeCodeRowIdx === idx && products.length > 0
+                  ? products
+                      .filter((p) => {
+                        const q = item.code.trim().toLowerCase()
+                        if (!q) return true
+                        return (
+                          p.code.toLowerCase().includes(q) ||
+                          normalizeCodeKey(p.code).includes(normalizeCodeKey(q)) ||
+                          p.name.toLowerCase().includes(q)
+                        )
+                      })
+                      .slice(0, 6)
+                  : []
+
               return (
                 <div
                   key={item.id}
@@ -665,60 +836,148 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
                     </div>
                   </div>
 
-                  {/* Photo Thumbnail + Item Code + Item Name */}
-                  <div className="mb-2.5 flex items-start gap-2.5">
-                    <div className="relative shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => triggerItemPhotoUpload(idx)}
-                        title="បញ្ចូល / ប្តូររូបភាពទំនិញ"
-                        className="group flex h-16 w-16 flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-white text-slate-400 transition hover:border-blue-600 hover:text-blue-600"
-                      >
-                        {item.imageDataUrl ? (
-                          <img
-                            src={item.imageDataUrl}
-                            alt={item.name || 'Item'}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <>
-                            <Camera className="h-5 w-5" />
-                            <span className="mt-0.5 text-[9px] font-semibold">រូបភាព</span>
-                          </>
-                        )}
-                      </button>
-                      {item.imageDataUrl && (
-                        <button
-                          type="button"
-                          onClick={() => updateItem(idx, { imageDataUrl: undefined })}
-                          aria-label="លុបរូបភាព"
-                          className="absolute -top-1.5 -right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      )}
+                  {/* Separate Photo Box (Left) & Separate Item Code Field (Right) */}
+                  <div className="mb-2.5 grid grid-cols-12 gap-2.5">
+                    {/* Dedicated Photo Slot */}
+                    <div className="col-span-5 rounded-xl border border-slate-200 bg-white p-2">
+                      <div className="mb-1 text-[10.5px] font-semibold text-slate-500">
+                        រូបភាពទំនិញ
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="relative shrink-0">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              products.length > 0
+                                ? openRowPicker(idx, 'photo')
+                                : triggerItemPhotoUpload(idx)
+                            }
+                            className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 text-slate-400 transition hover:border-blue-600 hover:text-blue-600"
+                          >
+                            {item.imageDataUrl ? (
+                              <img
+                                src={item.imageDataUrl}
+                                alt={item.name || 'Item'}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <ImageIcon className="h-5 w-5" />
+                            )}
+                          </button>
+                          {item.imageDataUrl && (
+                            <button
+                              type="button"
+                              onClick={() => updateItem(idx, { imageDataUrl: undefined })}
+                              aria-label="លុបរូបភាព"
+                              className="absolute -top-1.5 -right-1.5 flex h-4.5 w-4.5 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs"
+                            >
+                              <X className="h-2.5 w-2.5" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex flex-1 flex-col gap-1">
+                          {products.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => openRowPicker(idx, 'photo')}
+                              className="flex items-center justify-center gap-1 rounded-lg bg-blue-50 px-2 py-1 text-[10.5px] font-bold text-blue-700 hover:bg-blue-100"
+                            >
+                              <PackagePlus className="h-3 w-3" />
+                              <span>ជ្រើសរូប</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => triggerItemPhotoUpload(idx)}
+                            className="flex items-center justify-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[10.5px] font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Camera className="h-3 w-3" />
+                            <span>បញ្ចូលរូប</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="relative">
-                        <Barcode className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                        <input
-                          type="text"
-                          placeholder="លេខកូដអីវ៉ាន់ (ឧ. SP-101)"
-                          value={item.code}
-                          onChange={(e) => updateItem(idx, { code: e.target.value })}
-                          className="font-sku w-full rounded-lg border border-slate-200 bg-white py-1.5 pr-2.5 pl-8 text-[12.5px] font-semibold text-blue-700 uppercase placeholder-slate-400 outline-none focus:border-blue-600"
-                        />
+                    {/* Dedicated Item Code Slot (Auto-fills Photo + Name + Price!) */}
+                    <div className="relative col-span-7 rounded-xl border border-slate-200 bg-white p-2">
+                      <div className="mb-1 flex items-center justify-between">
+                        <label className="flex items-center gap-1 text-[10.5px] font-semibold text-slate-500">
+                          <Barcode className="h-3 w-3 text-blue-600" />
+                          <span>លេខកូដអីវ៉ាន់</span>
+                        </label>
+                        {products.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => openRowPicker(idx, 'code')}
+                            className="text-[10.5px] font-bold text-blue-600 hover:underline"
+                          >
+                            ជ្រើសកូដ
+                          </button>
+                        )}
                       </div>
 
                       <input
                         type="text"
-                        placeholder="ឈ្មោះ និងបរិយាយទំនិញ *"
-                        value={item.name}
-                        onChange={(e) => updateItem(idx, { name: e.target.value })}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600"
+                        placeholder="វាយ ឬជ្រើសកូដ (ឧ. K 014)"
+                        value={item.code}
+                        onFocus={() => setActiveCodeRowIdx(idx)}
+                        onBlur={() => setTimeout(() => setActiveCodeRowIdx(null), 180)}
+                        onChange={(e) => handleCodeInputChange(idx, e.target.value)}
+                        className="font-sku w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-2 text-[13px] font-bold text-blue-700 uppercase placeholder-slate-400 outline-none focus:border-blue-600 focus:bg-white"
                       />
+
+                      {/* Live Code Autocomplete Dropdown -> fills Photo + Code + Name + Price! */}
+                      {codeSuggestions.length > 0 && (
+                        <div className="absolute right-0 left-0 z-20 mt-1 max-h-44 overflow-y-auto rounded-xl border border-blue-200 bg-white p-1.5 shadow-xl">
+                          {codeSuggestions.map((p) => (
+                            <button
+                              key={p.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault()
+                                applyStockProduct(p, idx)
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-blue-50"
+                            >
+                              {p.imageDataUrl ? (
+                                <img
+                                  src={p.imageDataUrl}
+                                  alt={p.name}
+                                  className="h-7 w-7 shrink-0 rounded object-cover"
+                                />
+                              ) : (
+                                <Package className="h-5 w-5 shrink-0 text-slate-300" />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-1.5">
+                                  <span className="font-sku rounded bg-blue-600 px-1.5 py-[1px] text-[10px] font-bold text-white">
+                                    {p.code}
+                                  </span>
+                                  <span className="truncate text-[12px] font-semibold text-slate-900">
+                                    {p.name}
+                                  </span>
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
+                  </div>
+
+                  {/* Dedicated Product Name Field */}
+                  <div className="mb-2.5">
+                    <label className="mb-1 block text-[10.5px] font-medium text-slate-500">
+                      ឈ្មោះទំនិញ *
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="ឈ្មោះ និងបរិយាយទំនិញ..."
+                      value={item.name}
+                      onChange={(e) => updateItem(idx, { name: e.target.value })}
+                      className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-[13.5px] text-slate-900 placeholder-slate-400 outline-none focus:border-blue-600"
+                    />
                   </div>
 
                   {/* Qty, Unit, Unit Price */}
@@ -796,7 +1055,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
           <button
             type="button"
             onClick={addEmptyItem}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/50 py-3 text-[13.5px] font-semibold text-blue-700 transition hover:bg-blue-50"
+            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-blue-400 bg-blue-50/60 py-3 text-[13.5px] font-semibold text-blue-700 transition hover:bg-blue-50"
           >
             <Plus className="h-4 w-4" />
             <span>បន្ថែមជួរទំនិញថ្មី</span>
@@ -967,7 +1226,12 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
               unitPrice: convertedPrice,
             }
             setItems((prev) => {
-              if (prev.length === 1 && !prev[0].name.trim() && prev[0].unitPrice === 0) {
+              if (
+                prev.length === 1 &&
+                !prev[0].name.trim() &&
+                !prev[0].code.trim() &&
+                prev[0].unitPrice === 0
+              ) {
                 return [newItem]
               }
               return [...prev, newItem]
