@@ -1,7 +1,9 @@
 import {
+  APP_THEMES,
   INVOICE_LAYOUTS,
   TEMPLATE_THEMES,
   type AppData,
+  type AppThemeId,
   type BusinessProfile,
   type InvoiceLayoutId,
   type TemplateConfig,
@@ -91,9 +93,17 @@ function normalizeProducts(raw: unknown): AppData['products'] {
   })
 }
 
+function normalizeAppThemeId(id?: string): AppThemeId {
+  if (id && id in APP_THEMES) {
+    return id as AppThemeId
+  }
+  return 'blue'
+}
+
 export function normalizeAppData(parsed: Partial<AppData>): AppData {
   return {
     version: 4,
+    appThemeId: normalizeAppThemeId(parsed.appThemeId),
     business: { ...DEFAULT_BUSINESS, ...(parsed.business || {}) },
     template: {
       ...DEFAULT_TEMPLATE,
@@ -110,6 +120,7 @@ export function normalizeAppData(parsed: Partial<AppData>): AppData {
 export function createEmptyData(): AppData {
   return {
     version: 4,
+    appThemeId: 'blue',
     business: { ...DEFAULT_BUSINESS },
     template: { ...DEFAULT_TEMPLATE },
     products: [],
@@ -132,6 +143,7 @@ export function loadAppData(): AppData {
         const prevParsed = JSON.parse(prevRaw) as Partial<AppData>
         return {
           version: 4,
+          appThemeId: 'blue',
           business: { ...DEFAULT_BUSINESS, ...(prevParsed.business || {}) },
           template: {
             ...DEFAULT_TEMPLATE,
@@ -151,6 +163,7 @@ export function loadAppData(): AppData {
 
     return {
       version: 4,
+      appThemeId: normalizeAppThemeId(parsed.appThemeId),
       business: { ...DEFAULT_BUSINESS, ...(parsed.business || {}) },
       template: {
         ...DEFAULT_TEMPLATE,
@@ -230,6 +243,7 @@ export function parseBackupJson(text: string): AppData {
   }
   return {
     version: 4,
+    appThemeId: normalizeAppThemeId(parsed.appThemeId),
     business: { ...DEFAULT_BUSINESS, ...parsed.business },
     template: {
       ...DEFAULT_TEMPLATE,

@@ -1,16 +1,18 @@
 import React, { useMemo, useState } from 'react'
 import {
   BarChart3,
+  Check,
   CheckCircle2,
   ClipboardList,
   Clock,
   FileText,
   Package,
+  Palette,
   Phone,
   Plus,
   Search,
 } from 'lucide-react'
-import type { DocType, InvoiceDoc } from '../types/invoice'
+import { APP_THEMES, type AppThemeId, type DocType, type InvoiceDoc } from '../types/invoice'
 import { calculateDocTotals, formatInvoiceDate, formatMoney } from '../utils/format'
 
 interface DocumentsTabProps {
@@ -18,6 +20,8 @@ interface DocumentsTabProps {
   businessName: string
   businessType: string
   activeDocType: DocType
+  appThemeId: AppThemeId
+  onChangeAppTheme: (themeId: AppThemeId) => void
   onChangeDocType: (type: DocType) => void
   onOpenDoc: (doc: InvoiceDoc) => void
   onCreateNew: (type: DocType) => void
@@ -25,11 +29,15 @@ interface DocumentsTabProps {
   onOpenReports: () => void
 }
 
+const APP_THEME_ORDER: AppThemeId[] = ['blue', 'red', 'pink', 'sky', 'emerald', 'purple']
+
 export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   documents,
   businessName,
   businessType,
   activeDocType,
+  appThemeId,
+  onChangeAppTheme,
   onChangeDocType,
   onOpenDoc,
   onCreateNew,
@@ -38,6 +46,7 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
 }) => {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
+  const [showThemeBar, setShowThemeBar] = useState(false)
 
   const isQuotation = activeDocType === 'quotation'
 
@@ -101,9 +110,19 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
               className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
             />
             <div className="min-w-0">
-              <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
-                Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                  Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowThemeBar((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[10.5px] font-bold text-white ring-1 ring-white/30 transition hover:bg-white/30"
+                >
+                  <Palette className="h-3 w-3" />
+                  <span>ពណ៌អេប</span>
+                </button>
+              </div>
               <h1 className="mt-1 truncate text-[18px] font-bold sm:text-[21px]">
                 {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
               </h1>
@@ -130,6 +149,46 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
             <span>{isQuotation ? 'បង្កើតសម្រង់តម្លៃ' : 'ចេញវិក្កយបត្រថ្មី'}</span>
           </button>
         </div>
+
+        {/* Quick 6-Color App Theme Switcher */}
+        {showThemeBar && (
+          <div className="mt-3 rounded-xl bg-white/15 p-2.5 backdrop-blur-xs">
+            <div className="mb-2 text-[11px] font-semibold text-white/90">
+              ជ្រើសពណ៌កម្មវិធី (៦ ជម្រើស)៖
+            </div>
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+              {APP_THEME_ORDER.map((id) => {
+                const t = APP_THEMES[id]
+                const active = appThemeId === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => {
+                      onChangeAppTheme(id)
+                      setShowThemeBar(false)
+                    }}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                      active
+                        ? 'bg-white text-slate-900 shadow-xs'
+                        : 'bg-white/15 text-white hover:bg-white/25'
+                    }`}
+                  >
+                    <span
+                      className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full ring-2 ring-white"
+                      style={{
+                        background: `linear-gradient(135deg, ${t.primaryHex} 55%, #ffffff 55%)`,
+                      }}
+                    >
+                      {active && <Check className="h-2.5 w-2.5 text-white drop-shadow" />}
+                    </span>
+                    <span className="truncate">{t.nameKm.replace(' និងស', '')}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Summary Metrics inside Hero */}
         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">

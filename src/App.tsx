@@ -7,15 +7,17 @@ import { InvoicePreviewScreen } from './components/InvoicePreviewScreen'
 import { ProductsTab } from './components/ProductsTab'
 import { ReportsTab } from './components/ReportsTab'
 import { SettingsTab } from './components/SettingsTab'
-import type {
-  AppData,
-  AppTab,
-  BusinessProfile,
-  Customer,
-  DocType,
-  InvoiceDoc,
-  Product,
-  TemplateConfig,
+import {
+  APP_THEMES,
+  type AppData,
+  type AppTab,
+  type AppThemeId,
+  type BusinessProfile,
+  type Customer,
+  type DocType,
+  type InvoiceDoc,
+  type Product,
+  type TemplateConfig,
 } from './types/invoice'
 import { formatDocNumber, generateId, todayIsoDate } from './utils/format'
 import { createEmptyData, loadAppData, saveAppData } from './utils/storage'
@@ -46,6 +48,16 @@ export default function App() {
   useEffect(() => {
     saveAppData(data)
   }, [data])
+
+  // Apply active App Color Theme to <html> and mobile browser status bar
+  useEffect(() => {
+    const themeId = data.appThemeId || 'blue'
+    document.documentElement.setAttribute('data-app-theme', themeId)
+    const meta = document.querySelector('meta[name="theme-color"]')
+    if (meta) {
+      meta.setAttribute('content', APP_THEMES[themeId]?.darkHex || '#1D4ED8')
+    }
+  }, [data.appThemeId])
 
   const showToast = (msg: string) => {
     setToast(msg)
@@ -265,6 +277,15 @@ export default function App() {
     setData((prev) => ({ ...prev, template }))
   }
 
+  const handleChangeAppTheme = (appThemeId: AppThemeId) => {
+    setData((prev) => ({
+      ...prev,
+      appThemeId,
+      template: { ...prev.template, themeId: appThemeId },
+    }))
+    showToast(`បានប្តូរពណ៌កម្មវិធីទៅ «${APP_THEMES[appThemeId].nameKm}»`)
+  }
+
   const handleSelectTab = (tab: AppTab) => {
     setActiveTab(tab)
     setPreviewDocId(null)
@@ -294,7 +315,7 @@ export default function App() {
   ]
 
   return (
-    <div className="flex min-h-dvh bg-[#F4F7FB] text-slate-900">
+    <div className="flex min-h-dvh bg-[var(--app-bg)] text-slate-900">
       {/* Desktop / Tablet Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
@@ -390,6 +411,8 @@ export default function App() {
             businessName={data.business.name}
             businessType={data.business.businessType}
             activeDocType={activeDocType}
+            appThemeId={data.appThemeId}
+            onChangeAppTheme={handleChangeAppTheme}
             onChangeDocType={setActiveDocType}
             onOpenDoc={(doc) => setPreviewDocId(doc.id)}
             onCreateNew={(type) => setEditor({ open: true, mode: 'create', docType: type })}
@@ -439,6 +462,7 @@ export default function App() {
         ) : (
           <SettingsTab
             data={data}
+            onChangeAppTheme={handleChangeAppTheme}
             onUpdateBusiness={handleUpdateBusiness}
             onUpdateTemplate={handleUpdateTemplate}
             onRestoreData={(restored) => {

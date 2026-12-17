@@ -427,7 +427,7 @@ export const DocumentEditorModal: React.FC<DocumentEditorModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F4F7FB]">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[var(--app-bg)]">
       <input
         ref={itemFileInputRef}
         type="file"

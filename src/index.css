@@ -3,12 +3,93 @@
 @layer base {
   :root {
     color-scheme: light;
+    --app-bg: #f4f7fb;
+  }
+
+  /* 6 Live App Color Themes (Red-White, Blue-White, Pink-White, Sky-White, Green-White, Purple-White) */
+  :root[data-app-theme='blue'] {
+    --app-bg: #f4f7fb;
+  }
+
+  :root[data-app-theme='red'] {
+    --app-bg: #fdf6f6;
+    --color-blue-50: #fef2f2;
+    --color-blue-100: #fee2e2;
+    --color-blue-200: #fecaca;
+    --color-blue-300: #fca5a5;
+    --color-blue-400: #f87171;
+    --color-blue-500: #ef4444;
+    --color-blue-600: #dc2626;
+    --color-blue-700: #b91c1c;
+    --color-blue-800: #991b1b;
+    --color-blue-900: #7f1d1d;
+    --color-blue-950: #450a0a;
+  }
+
+  :root[data-app-theme='pink'] {
+    --app-bg: #fdf5f9;
+    --color-blue-50: #fdf2f8;
+    --color-blue-100: #fce7f3;
+    --color-blue-200: #fbcfe8;
+    --color-blue-300: #f9a8d4;
+    --color-blue-400: #f472b6;
+    --color-blue-500: #ec4899;
+    --color-blue-600: #db2777;
+    --color-blue-700: #be185d;
+    --color-blue-800: #9d174d;
+    --color-blue-900: #831843;
+    --color-blue-950: #500724;
+  }
+
+  :root[data-app-theme='sky'] {
+    --app-bg: #f2f9fd;
+    --color-blue-50: #f0f9ff;
+    --color-blue-100: #e0f2fe;
+    --color-blue-200: #bae6fd;
+    --color-blue-300: #7dd3fc;
+    --color-blue-400: #38bdf8;
+    --color-blue-500: #0ea5e9;
+    --color-blue-600: #0284c7;
+    --color-blue-700: #0369a1;
+    --color-blue-800: #075985;
+    --color-blue-900: #0c4a6e;
+    --color-blue-950: #082f49;
+  }
+
+  :root[data-app-theme='emerald'] {
+    --app-bg: #f3faf7;
+    --color-blue-50: #ecfdf5;
+    --color-blue-100: #d1fae5;
+    --color-blue-200: #a7f3d0;
+    --color-blue-300: #6ee7b7;
+    --color-blue-400: #34d399;
+    --color-blue-500: #10b981;
+    --color-blue-600: #059669;
+    --color-blue-700: #047857;
+    --color-blue-800: #065f46;
+    --color-blue-900: #064e3b;
+    --color-blue-950: #022c22;
+  }
+
+  :root[data-app-theme='purple'] {
+    --app-bg: #f8f5fd;
+    --color-blue-50: #f5f3ff;
+    --color-blue-100: #ede9fe;
+    --color-blue-200: #ddd6fe;
+    --color-blue-300: #c4b5fd;
+    --color-blue-400: #a78bfa;
+    --color-blue-500: #8b5cf6;
+    --color-blue-600: #7c3aed;
+    --color-blue-700: #6d28d9;
+    --color-blue-800: #5b21b6;
+    --color-blue-900: #4c1d95;
+    --color-blue-950: #2e1065;
   }
 
   html,
   body {
     font-family: 'Kantumruy Pro', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    background-color: #f4f7fb;
+    background-color: var(--app-bg);
     color: #0f172a;
     width: 100%;
     max-width: 100vw;

@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   Briefcase,
   Building2,
+  Check,
   Coins,
   Download,
   ImagePlus,
   LayoutTemplate,
   MapPin,
+  Palette,
   Phone,
   Plus,
   Printer,
@@ -18,10 +20,12 @@ import {
   X,
 } from 'lucide-react'
 import {
+  APP_THEMES,
   INVOICE_LAYOUTS,
   PAPER_SIZES,
   TEMPLATE_THEMES,
   type AppData,
+  type AppThemeId,
   type BusinessProfile,
   type Currency,
   type PaperSize,
@@ -33,6 +37,7 @@ import { TemplateLayoutPicker } from './TemplateLayoutPicker'
 
 interface SettingsTabProps {
   data: AppData
+  onChangeAppTheme: (themeId: AppThemeId) => void
   onUpdateBusiness: (business: BusinessProfile) => void
   onUpdateTemplate: (template: TemplateConfig) => void
   onRestoreData: (restored: AppData) => void
@@ -40,8 +45,11 @@ interface SettingsTabProps {
   onToast: (message: string) => void
 }
 
+const APP_THEME_ORDER: AppThemeId[] = ['blue', 'red', 'pink', 'sky', 'emerald', 'purple']
+
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   data,
+  onChangeAppTheme,
   onUpdateBusiness,
   onUpdateTemplate,
   onRestoreData,
@@ -135,6 +143,51 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       </div>
 
       <form onSubmit={handleSave} className="space-y-4">
+        {/* Section 0: App Theme Color Picker (6 Themes) */}
+        <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
+          <div>
+            <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">
+              <Palette className="h-4 w-4 text-blue-600" />
+              <span>ជ្រើសពណ៌កម្មវិធី (App Color Theme — ៦ ជម្រើស)</span>
+            </div>
+            <p className="mt-0.5 text-[12px] text-slate-500">
+              ប្តូរពណ៌កម្មវិធីទាំងមូល និងពណ៌វិក្កយបត្រភ្លាមៗតាមចំណូលចិត្តហាងរបស់អ្នក។
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {APP_THEME_ORDER.map((id) => {
+              const t = APP_THEMES[id]
+              const active = data.appThemeId === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => onChangeAppTheme(id)}
+                  className={`relative flex items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${
+                    active
+                      ? 'border-blue-600 bg-blue-50/80 ring-1 ring-blue-600'
+                      : 'border-slate-200 bg-slate-50/70 hover:border-slate-300 hover:bg-white'
+                  }`}
+                >
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 shadow-xs"
+                    style={{
+                      background: `linear-gradient(135deg, ${t.primaryHex} 55%, #ffffff 55%)`,
+                    }}
+                  >
+                    {active && <Check className="h-4 w-4 text-white drop-shadow" />}
+                  </span>
+                  <div className="min-w-0">
+                    <div className="truncate text-[13px] font-bold text-slate-900">{t.nameKm}</div>
+                    <div className="truncate text-[10.5px] text-slate-500">{t.nameEn}</div>
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </section>
+
         {/* Section 1: Business Profile */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">

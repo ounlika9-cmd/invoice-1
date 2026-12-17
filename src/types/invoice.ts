@@ -4,7 +4,8 @@ export type DocStatus = 'unpaid' | 'paid'
 export type DiscountType = 'amount' | 'percent'
 export type PaperSize = 'A4' | 'A5' | '80mm'
 export type InvoiceLayoutId = 'modern' | 'corporate' | 'minimal' | 'classic' | 'card'
-export type TemplateThemeId = 'blue' | 'sky' | 'navy' | 'emerald' | 'charcoal'
+export type AppThemeId = 'blue' | 'red' | 'pink' | 'sky' | 'emerald' | 'purple'
+export type TemplateThemeId = 'blue' | 'red' | 'pink' | 'sky' | 'emerald' | 'purple' | 'charcoal'
 export type AppTab = 'documents' | 'products' | 'reports' | 'customers' | 'settings'
 
 export interface BusinessProfile {
@@ -108,11 +109,72 @@ export interface InvoiceDoc {
 
 export interface AppData {
   version: number
+  appThemeId: AppThemeId
   business: BusinessProfile
   template: TemplateConfig
   products: Product[]
   customers: Customer[]
   documents: InvoiceDoc[]
+}
+
+export interface AppThemeOption {
+  id: AppThemeId
+  nameKm: string
+  nameEn: string
+  primaryHex: string
+  darkHex: string
+  softHex: string
+}
+
+export const APP_THEMES: Record<AppThemeId, AppThemeOption> = {
+  blue: {
+    id: 'blue',
+    nameKm: 'ខៀវ និងស',
+    nameEn: 'Blue & White',
+    primaryHex: '#2563EB',
+    darkHex: '#1D4ED8',
+    softHex: '#EFF6FF',
+  },
+  red: {
+    id: 'red',
+    nameKm: 'ក្រហម និងស',
+    nameEn: 'Red & White',
+    primaryHex: '#DC2626',
+    darkHex: '#B91C1C',
+    softHex: '#FEF2F2',
+  },
+  pink: {
+    id: 'pink',
+    nameKm: 'ឈូក និងស',
+    nameEn: 'Pink & White',
+    primaryHex: '#DB2777',
+    darkHex: '#BE185D',
+    softHex: '#FDF2F8',
+  },
+  sky: {
+    id: 'sky',
+    nameKm: 'ផ្ទៃមេឃ និងស',
+    nameEn: 'Sky & White',
+    primaryHex: '#0284C7',
+    darkHex: '#0369A1',
+    softHex: '#F0F9FF',
+  },
+  emerald: {
+    id: 'emerald',
+    nameKm: 'បៃតង និងស',
+    nameEn: 'Green & White',
+    primaryHex: '#059669',
+    darkHex: '#047857',
+    softHex: '#ECFDF5',
+  },
+  purple: {
+    id: 'purple',
+    nameKm: 'ស្វាយ និងស',
+    nameEn: 'Purple & White',
+    primaryHex: '#7C3AED',
+    darkHex: '#6D28D9',
+    softHex: '#F5F3FF',
+  },
 }
 
 export interface ThemePalette {
@@ -130,8 +192,8 @@ export interface ThemePalette {
 export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
   blue: {
     id: 'blue',
-    nameKm: 'ខៀវ និងស (ដើម)',
-    nameEn: 'Classic Blue',
+    nameKm: 'ខៀវ និងស',
+    nameEn: 'Blue & White',
     primary: '#1D4ED8',
     primaryDark: '#1E40AF',
     secondary: '#60A5FA',
@@ -139,38 +201,60 @@ export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
     border: '#CBD5E1',
     badgeText: '#1D4ED8',
   },
+  red: {
+    id: 'red',
+    nameKm: 'ក្រហម និងស',
+    nameEn: 'Red & White',
+    primary: '#DC2626',
+    primaryDark: '#B91C1C',
+    secondary: '#F87171',
+    softBg: '#FEF2F2',
+    border: '#FECACA',
+    badgeText: '#B91C1C',
+  },
+  pink: {
+    id: 'pink',
+    nameKm: 'ឈូក និងស',
+    nameEn: 'Pink & White',
+    primary: '#DB2777',
+    primaryDark: '#BE185D',
+    secondary: '#F472B6',
+    softBg: '#FDF2F8',
+    border: '#FBCFE8',
+    badgeText: '#BE185D',
+  },
   sky: {
     id: 'sky',
-    nameKm: 'ខៀវផ្ទៃមេឃ',
-    nameEn: 'Sky Blue',
+    nameKm: 'ផ្ទៃមេឃ និងស',
+    nameEn: 'Sky & White',
     primary: '#0284C7',
     primaryDark: '#0369A1',
     secondary: '#38BDF8',
     softBg: '#F0F9FF',
-    border: '#CBD5E1',
-    badgeText: '#0284C7',
-  },
-  navy: {
-    id: 'navy',
-    nameKm: 'ខៀវចាស់ប្រណីត',
-    nameEn: 'Royal Navy',
-    primary: '#1E3A8A',
-    primaryDark: '#172554',
-    secondary: '#3B82F6',
-    softBg: '#EFF6FF',
-    border: '#CBD5E1',
-    badgeText: '#1E3A8A',
+    border: '#BAE6FD',
+    badgeText: '#0369A1',
   },
   emerald: {
     id: 'emerald',
-    nameKm: 'បៃតងមរកត',
-    nameEn: 'Emerald',
-    primary: '#0F766E',
-    primaryDark: '#115E59',
-    secondary: '#14B8A6',
-    softBg: '#F0FDFA',
-    border: '#CBD5E1',
-    badgeText: '#0F766E',
+    nameKm: 'បៃតង និងស',
+    nameEn: 'Green & White',
+    primary: '#059669',
+    primaryDark: '#047857',
+    secondary: '#34D399',
+    softBg: '#ECFDF5',
+    border: '#A7F3D0',
+    badgeText: '#047857',
+  },
+  purple: {
+    id: 'purple',
+    nameKm: 'ស្វាយ និងស',
+    nameEn: 'Purple & White',
+    primary: '#7C3AED',
+    primaryDark: '#6D28D9',
+    secondary: '#A78BFA',
+    softBg: '#F5F3FF',
+    border: '#DDD6FE',
+    badgeText: '#6D28D9',
   },
   charcoal: {
     id: 'charcoal',
@@ -178,7 +262,7 @@ export const TEMPLATE_THEMES: Record<TemplateThemeId, ThemePalette> = {
     nameEn: 'Modern Charcoal',
     primary: '#1E293B',
     primaryDark: '#0F172A',
-    secondary: '#3B82F6',
+    secondary: '#64748B',
     softBg: '#F8FAFC',
     border: '#CBD5E1',
     badgeText: '#1E293B',
