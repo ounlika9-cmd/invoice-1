@@ -67,36 +67,15 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
     )
   }
 
-  // Shared Signatures Block
-  const renderSignatures = () => {
-    if (!template.showSignatures) return null
-    return (
-      <div className="avoid-break mt-auto pt-7">
-        <div className="grid grid-cols-2 gap-6 px-4 text-center text-[9.5px] text-slate-500">
-          <div>
-            <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
-            <div className="font-semibold text-slate-700">ហត្ថលេខាអ្នកទទួល</div>
-            <div className="text-[8.5px]">Customer Signature</div>
-          </div>
-          <div>
-            <div className="mx-auto mb-1.5 h-8 w-32 border-b border-dashed border-slate-300" />
-            <div className="font-semibold text-slate-700">អ្នកចេញវិក្កយបត្រ</div>
-            <div className="text-[8.5px]">Authorized Signature</div>
-          </div>
-        </div>
-      </div>
-    )
-  }
-
   // Shared Footer Strip
   const renderFooter = () => (
-    <div
-      className={`${template.showSignatures ? 'mt-5' : 'mt-auto pt-6'} flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[9.5px] text-slate-500`}
-    >
-      <span className="font-medium text-slate-700">
-        {business.footerKm || 'សូមអរគុណចំពោះការគាំទ្រ!'}
-      </span>
-      <span>{business.footerEn || 'Thank you for your business!'}</span>
+    <div className="mt-auto pt-6">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-2.5 text-[9.5px] text-slate-500">
+        <span className="font-medium text-slate-700">
+          {business.footerKm || 'សូមអរគុណចំពោះការគាំទ្រ!'}
+        </span>
+        <span>{business.footerEn || 'Thank you for your business!'}</span>
+      </div>
     </div>
   )
 
@@ -501,7 +480,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {renderSignatures()}
           {renderFooter()}
         </div>
       </div>
@@ -687,7 +665,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </div>
           </div>
 
-          {renderSignatures()}
           {renderFooter()}
         </div>
       </div>
@@ -970,7 +947,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </table>
 
           <div className="avoid-break mt-3">{renderQrAndNotes()}</div>
-          {renderSignatures()}
           {renderFooter()}
         </div>
       </div>
@@ -1469,7 +1445,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
           </div>
         </div>
 
-        {renderSignatures()}
         {renderFooter()}
       </div>
     </div>

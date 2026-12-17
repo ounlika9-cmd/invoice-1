@@ -44,7 +44,6 @@ export interface TemplateConfig {
   showItemCode: boolean
   showDualCurrency: boolean
   showPaidStamp: boolean
-  showSignatures: boolean
 }
 
 export interface Product {

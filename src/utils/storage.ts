@@ -49,7 +49,6 @@ export const DEFAULT_TEMPLATE: TemplateConfig = {
   showItemCode: true,
   showDualCurrency: true,
   showPaidStamp: true,
-  showSignatures: true,
 }
 
 function normalizeThemeId(themeId?: string): TemplateThemeId {
