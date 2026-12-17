@@ -5,7 +5,7 @@ export type DiscountType = 'amount' | 'percent'
 export type PaperSize = 'A4' | 'A5' | '80mm'
 export type InvoiceLayoutId = 'modern' | 'corporate' | 'minimal' | 'classic' | 'card'
 export type TemplateThemeId = 'blue' | 'sky' | 'navy' | 'emerald' | 'charcoal'
-export type AppTab = 'documents' | 'products' | 'customers' | 'settings'
+export type AppTab = 'documents' | 'products' | 'reports' | 'customers' | 'settings'
 
 export interface BusinessProfile {
   name: string

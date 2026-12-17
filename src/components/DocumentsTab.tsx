@@ -1,13 +1,16 @@
 import React, { useMemo, useState } from 'react'
 import {
+  BarChart3,
   CheckCircle2,
   ClipboardList,
   Clock,
+  Cloud,
   FileText,
   Package,
   Phone,
   Plus,
   Search,
+  ShieldCheck,
 } from 'lucide-react'
 import type { DocType, InvoiceDoc } from '../types/invoice'
 import { calculateDocTotals, formatInvoiceDate, formatMoney } from '../utils/format'
@@ -17,10 +20,14 @@ interface DocumentsTabProps {
   businessName: string
   businessType: string
   activeDocType: DocType
+  cloudPhone?: string | null
+  syncStatus?: 'idle' | 'syncing' | 'synced' | 'error'
   onChangeDocType: (type: DocType) => void
   onOpenDoc: (doc: InvoiceDoc) => void
   onCreateNew: (type: DocType) => void
   onOpenSettings: () => void
+  onOpenReports: () => void
+  onOpenPhoneAuth: () => void
 }
 
 export const DocumentsTab: React.FC<DocumentsTabProps> = ({
@@ -28,10 +35,14 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   businessName,
   businessType,
   activeDocType,
+  cloudPhone,
+  syncStatus,
   onChangeDocType,
   onOpenDoc,
   onCreateNew,
   onOpenSettings,
+  onOpenReports,
+  onOpenPhoneAuth,
 }) => {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
@@ -98,9 +109,31 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
               className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
             />
             <div className="min-w-0">
-              <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
-                Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
-              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                  Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
+                </span>
+                <button
+                  type="button"
+                  onClick={onOpenPhoneAuth}
+                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25"
+                >
+                  {cloudPhone ? (
+                    <>
+                      <Cloud className="h-3 w-3 text-emerald-300" />
+                      <span>
+                        {cloudPhone}
+                        {syncStatus === 'syncing' ? ' • Sync...' : ' • Cloud'}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="h-3 w-3 text-amber-200" />
+                      <span>ភ្ជាប់លេខទូរស័ព្ទ (SMS Backup)</span>
+                    </>
+                  )}
+                </button>
+              </div>
               <h1 className="mt-1 truncate text-[18px] font-bold sm:text-[21px]">
                 {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
               </h1>
@@ -155,31 +188,39 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
         </div>
       </div>
 
-      {/* Segmented Switcher: Invoices vs Quotations */}
-      <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-blue-100/70 p-1">
+      {/* Segmented Switcher: Invoices | Quotations | Reports (Monthly/Yearly) */}
+      <div className="mb-4 grid grid-cols-3 gap-1.5 rounded-xl bg-blue-100/70 p-1">
         <button
           type="button"
           onClick={() => onChangeDocType('invoice')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[12.5px] font-bold transition sm:text-[13.5px] ${
             !isQuotation
               ? 'bg-white text-blue-700 shadow-xs'
               : 'text-slate-600 hover:text-blue-700'
           }`}
         >
-          <FileText className="h-4 w-4" />
+          <FileText className="h-4 w-4 shrink-0" />
           <span>វិក្កយបត្រ ({invoiceCount})</span>
         </button>
         <button
           type="button"
           onClick={() => onChangeDocType('quotation')}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13.5px] font-bold transition ${
+          className={`flex items-center justify-center gap-1 rounded-lg py-2 text-[12.5px] font-bold transition sm:text-[13.5px] ${
             isQuotation
               ? 'bg-white text-blue-700 shadow-xs'
               : 'text-slate-600 hover:text-blue-700'
           }`}
         >
-          <ClipboardList className="h-4 w-4" />
+          <ClipboardList className="h-4 w-4 shrink-0" />
           <span>សម្រង់តម្លៃ ({quotationCount})</span>
+        </button>
+        <button
+          type="button"
+          onClick={onOpenReports}
+          className="flex items-center justify-center gap-1 rounded-lg py-2 text-[12.5px] font-bold text-slate-600 transition hover:bg-white/70 hover:text-blue-700 sm:text-[13.5px]"
+        >
+          <BarChart3 className="h-4 w-4 shrink-0 text-blue-600" />
+          <span>របាយការណ៍</span>
         </button>
       </div>
 

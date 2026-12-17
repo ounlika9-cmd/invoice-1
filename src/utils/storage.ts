@@ -91,6 +91,22 @@ function normalizeProducts(raw: unknown): AppData['products'] {
   })
 }
 
+export function normalizeAppData(parsed: Partial<AppData>): AppData {
+  return {
+    version: 4,
+    business: { ...DEFAULT_BUSINESS, ...(parsed.business || {}) },
+    template: {
+      ...DEFAULT_TEMPLATE,
+      ...(parsed.template || {}),
+      layoutId: normalizeLayoutId(parsed.template?.layoutId),
+      themeId: normalizeThemeId(parsed.template?.themeId),
+    },
+    products: normalizeProducts(parsed.products),
+    customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+    documents: Array.isArray(parsed.documents) ? parsed.documents : [],
+  }
+}
+
 export function createEmptyData(): AppData {
   return {
     version: 4,
