@@ -2,21 +2,17 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   Briefcase,
   Building2,
-  Cloud,
   Coins,
   Download,
   ImagePlus,
   LayoutTemplate,
-  LogOut,
   MapPin,
   Phone,
   Plus,
   Printer,
   QrCode,
-  RefreshCw,
   RotateCcw,
   Save,
-  ShieldCheck,
   Trash2,
   Upload,
   X,
@@ -37,12 +33,6 @@ import { TemplateLayoutPicker } from './TemplateLayoutPicker'
 
 interface SettingsTabProps {
   data: AppData
-  cloudPhone: string | null
-  syncStatus: 'idle' | 'syncing' | 'synced' | 'error'
-  lastSyncedAt: string | null
-  onOpenPhoneAuth: () => void
-  onManualSync: () => void
-  onSignOutCloud: () => void
   onUpdateBusiness: (business: BusinessProfile) => void
   onUpdateTemplate: (template: TemplateConfig) => void
   onRestoreData: (restored: AppData) => void
@@ -52,12 +42,6 @@ interface SettingsTabProps {
 
 export const SettingsTab: React.FC<SettingsTabProps> = ({
   data,
-  cloudPhone,
-  syncStatus,
-  lastSyncedAt,
-  onOpenPhoneAuth,
-  onManualSync,
-  onSignOutCloud,
   onUpdateBusiness,
   onUpdateTemplate,
   onRestoreData,
@@ -151,79 +135,6 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({
       </div>
 
       <form onSubmit={handleSave} className="space-y-4">
-        {/* Section 0: Phone SMS Account & Automatic Cloud Backup */}
-        <section className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-white p-4 shadow-2xs sm:p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="flex items-start gap-2.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
-                <Cloud className="h-5 w-5" />
-              </div>
-              <div>
-                <h2 className="text-[14.5px] font-bold text-slate-900">
-                  គណនីលេខទូរស័ព្ទ និងរក្សាទុកលើ Cloud (SMS OTP)
-                </h2>
-                <p className="mt-0.5 text-[12px] text-slate-600">
-                  {cloudPhone
-                    ? 'ទម្រង់វិក្កយបត្រ ស្តុកទំនិញ អតិថិជន និងវិក្កយបត្រទាំងអស់ត្រូវបានរក្សាទុកអូតូលើ Cloud។'
-                    : 'ភ្ជាប់លេខទូរស័ព្ទដោយផ្ញើសារ SMS ដើម្បីការពារពេលលុបអេប ឬប្តូរទូរស័ព្ទថ្មី — ចូលលេខដដែលទិន្នន័យមកវិញទាំងអស់!'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {cloudPhone ? (
-            <div className="mt-3.5 space-y-2.5 rounded-xl border border-blue-200/80 bg-white p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                  <span className="text-[13.5px] font-extrabold text-slate-900">{cloudPhone}</span>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                    {syncStatus === 'syncing'
-                      ? 'កំពុង Sync...'
-                      : syncStatus === 'error'
-                        ? 'Sync មានបញ្ហា'
-                        : 'បានរក្សាទុកលើ Cloud'}
-                  </span>
-                </div>
-                {lastSyncedAt && (
-                  <span className="text-[11px] text-slate-500">
-                    ចុងក្រោយ: {new Date(lastSyncedAt).toLocaleTimeString()}
-                  </span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={onManualSync}
-                  disabled={syncStatus === 'syncing'}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-blue-600 py-2 text-[12.5px] font-bold text-white transition hover:bg-blue-700 disabled:opacity-50"
-                >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                  <span>Sync ឥឡូវនេះ</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onSignOutCloud}
-                  className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 py-2 text-[12.5px] font-bold text-slate-700 transition hover:bg-rose-50 hover:text-rose-700"
-                >
-                  <LogOut className="h-3.5 w-3.5" />
-                  <span>ចាកចេញពីគណនី</span>
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onOpenPhoneAuth}
-              className="mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-[13.5px] font-bold text-white shadow-xs transition hover:bg-blue-700"
-            >
-              <Phone className="h-4 w-4" />
-              <span>ភ្ជាប់លេខទូរស័ព្ទដោយផ្ញើសារ SMS OTP</span>
-            </button>
-          )}
-        </section>
-
         {/* Section 1: Business Profile */}
         <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:p-5">
           <div className="flex items-center gap-2 text-[14.5px] font-bold text-slate-900">

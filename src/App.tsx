@@ -1,31 +1,12 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  BarChart3,
-  Cloud,
-  FileText,
-  Package,
-  Plus,
-  Settings,
-  ShieldCheck,
-  Users,
-} from 'lucide-react'
-import type { User } from '@supabase/supabase-js'
+import React, { useEffect, useState } from 'react'
+import { BarChart3, FileText, Package, Plus, Settings, Users } from 'lucide-react'
 import { CustomersTab } from './components/CustomersTab'
 import { DocumentEditorModal } from './components/DocumentEditorModal'
 import { DocumentsTab } from './components/DocumentsTab'
 import { InvoicePreviewScreen } from './components/InvoicePreviewScreen'
-import { PhoneAuthModal } from './components/PhoneAuthModal'
 import { ProductsTab } from './components/ProductsTab'
 import { ReportsTab } from './components/ReportsTab'
 import { SettingsTab } from './components/SettingsTab'
-import {
-  fetchCloudWorkspace,
-  formatDisplayPhone,
-  hasAnyMerchantData,
-  saveCloudWorkspace,
-  signOutCloudAccount,
-  supabase,
-} from './lib/supabase'
 import type {
   AppData,
   AppTab,
@@ -53,15 +34,6 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('documents')
   const [activeDocType, setActiveDocType] = useState<DocType>('invoice')
   const [previewDocId, setPreviewDocId] = useState<string | null>(null)
-  const [authModalOpen, setAuthModalOpen] = useState(false)
-
-  // Cloud Phone Account + Sync state
-  const [cloudUser, setCloudUser] = useState<User | null>(null)
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle')
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null)
-  const cloudSyncReadyRef = useRef(false)
-  const dataRef = useRef(data)
-  dataRef.current = data
 
   const [editor, setEditor] = useState<EditorState>({
     open: false,
@@ -71,141 +43,16 @@ export default function App() {
 
   const [toast, setToast] = useState<string | null>(null)
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg)
-    window.setTimeout(() => {
-      setToast((prev) => (prev === msg ? null : prev))
-    }, 3200)
-  }, [])
-
-  // Persist to localStorage immediately (offline-first)
   useEffect(() => {
     saveAppData(data)
   }, [data])
 
-  // Restore or initialize Cloud Workspace when a phone user signs in
-  const hydrateCloudAccount = useCallback(
-    async (user: User, explicitPhone?: string) => {
-      cloudSyncReadyRef.current = false
-      setSyncStatus('syncing')
-      const phoneE164 = explicitPhone || user.phone || ''
-      try {
-        const cloud = await fetchCloudWorkspace(user.id)
-        if (cloud && hasAnyMerchantData(cloud.data)) {
-          setData(cloud.data)
-          saveAppData(cloud.data)
-          setLastSyncedAt(cloud.updatedAt)
-          setSyncStatus('synced')
-          showToast('បានស្តារវិក្កយបត្រ និងទម្រង់របស់អ្នកពី Cloud ដោយជោគជ័យ!')
-        } else {
-          // Brand-new phone account: auto-fill owner phone if blank & back up current local data
-          const localSnapshot = dataRef.current
-          const nextData: AppData =
-            !localSnapshot.business.phone.trim() && phoneE164
-              ? {
-                  ...localSnapshot,
-                  business: {
-                    ...localSnapshot.business,
-                    phone: formatDisplayPhone(phoneE164),
-                  },
-                }
-              : localSnapshot
-          if (nextData !== localSnapshot) {
-            setData(nextData)
-            saveAppData(nextData)
-          }
-          const updatedAt = await saveCloudWorkspace(user.id, phoneE164, nextData)
-          setLastSyncedAt(updatedAt)
-          setSyncStatus('synced')
-          showToast('បានភ្ជាប់លេខទូរស័ព្ទ និងរក្សាទុកទិន្នន័យលើ Cloud រួចរាល់!')
-        }
-      } catch (err) {
-        console.error('Cloud hydrate error:', err)
-        setSyncStatus('error')
-        showToast('ភ្ជាប់គណនីជោគជ័យ តែមិនទាន់អាច Sync Cloud បានទេ (សូមពិនិត្យតារាង Supabase)')
-      } finally {
-        cloudSyncReadyRef.current = true
-      }
-    },
-    [showToast]
-  )
-
-  // Listen for existing Supabase phone auth session on startup
-  useEffect(() => {
-    if (!supabase) return
-    let mounted = true
-
-    supabase.auth.getSession().then(({ data: sessionData }) => {
-      if (!mounted) return
-      const user = sessionData.session?.user ?? null
-      setCloudUser(user)
-      if (user) {
-        void hydrateCloudAccount(user)
-      }
-    })
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return
-      const nextUser = session?.user ?? null
-      setCloudUser(nextUser)
-      if (!nextUser) {
-        cloudSyncReadyRef.current = false
-        setSyncStatus('idle')
-        setLastSyncedAt(null)
-      }
-    })
-
-    return () => {
-      mounted = false
-      sub.subscription.unsubscribe()
-    }
-  }, [hydrateCloudAccount])
-
-  // Debounced auto-sync to Supabase Cloud whenever user edits invoices, templates, stock, or customers
-  useEffect(() => {
-    if (!cloudUser || !cloudSyncReadyRef.current) return
-    const timer = window.setTimeout(async () => {
-      setSyncStatus('syncing')
-      try {
-        const updatedAt = await saveCloudWorkspace(cloudUser.id, cloudUser.phone || '', data)
-        setLastSyncedAt(updatedAt)
-        setSyncStatus('synced')
-      } catch (err) {
-        console.error('Cloud auto-sync failed:', err)
-        setSyncStatus('error')
-      }
-    }, 900)
-    return () => window.clearTimeout(timer)
-  }, [data, cloudUser])
-
-  const handleManualSync = async () => {
-    if (!cloudUser) {
-      setAuthModalOpen(true)
-      return
-    }
-    setSyncStatus('syncing')
-    try {
-      const updatedAt = await saveCloudWorkspace(cloudUser.id, cloudUser.phone || '', data)
-      setLastSyncedAt(updatedAt)
-      setSyncStatus('synced')
-      showToast('បានរក្សាទុកទិន្នន័យទៅ Cloud ជោគជ័យ!')
-    } catch {
-      setSyncStatus('error')
-      showToast('មិនអាច Sync ទៅ Cloud បានទេ សូមពិនិត្យអ៊ីនធឺណិត')
-    }
+  const showToast = (msg: string) => {
+    setToast(msg)
+    window.setTimeout(() => {
+      setToast((prev) => (prev === msg ? null : prev))
+    }, 3000)
   }
-
-  const handleSignOutCloud = async () => {
-    if (!window.confirm('តើអ្នកចង់ចាកចេញពីគណនី Cloud លើឧបករណ៍នេះមែនទេ?')) return
-    await signOutCloudAccount()
-    setCloudUser(null)
-    cloudSyncReadyRef.current = false
-    setSyncStatus('idle')
-    setLastSyncedAt(null)
-    showToast('បានចាកចេញពីគណនីរួចរាល់')
-  }
-
-  const cloudDisplayPhone = cloudUser?.phone ? formatDisplayPhone(cloudUser.phone) : null
 
   const previewDoc = previewDocId
     ? data.documents.find((d) => d.id === previewDocId) ?? null
@@ -448,7 +295,7 @@ export default function App() {
 
   return (
     <div className="flex min-h-dvh bg-[#F4F7FB] text-slate-900">
-      {/* Desktop / Tablet Original Brand Sidebar */}
+      {/* Desktop / Tablet Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white md:flex">
         <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-4">
           <img
@@ -501,29 +348,13 @@ export default function App() {
           })}
         </nav>
 
-        {/* Cloud Phone Account Status Card */}
-        <div className="border-t border-slate-100 p-3">
-          <button
-            type="button"
-            onClick={() => (cloudDisplayPhone ? handleSelectTab('settings') : setAuthModalOpen(true))}
-            className="flex w-full items-center gap-2.5 rounded-xl border border-blue-100 bg-blue-50/70 p-2.5 text-left transition hover:bg-blue-100/70"
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-white">
-              {cloudDisplayPhone ? <Cloud className="h-4 w-4" /> : <ShieldCheck className="h-4 w-4" />}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-[12px] font-bold text-slate-900">
-                {cloudDisplayPhone || 'ភ្ជាប់លេខទូរស័ព្ទ'}
-              </div>
-              <div className="truncate text-[10.5px] text-blue-700">
-                {cloudDisplayPhone
-                  ? syncStatus === 'syncing'
-                    ? 'កំពុងរក្សាទុក Cloud...'
-                    : 'បានការពារលើ Cloud'
-                  : 'SMS OTP • ការពារបាត់ទិន្នន័យ'}
-              </div>
-            </div>
-          </button>
+        <div className="border-t border-slate-100 p-4 text-[11.5px] text-slate-500">
+          <div className="truncate font-semibold text-slate-700">
+            {data.business.name || 'មិនទាន់កំណត់ឈ្មោះហាង'}
+          </div>
+          <div className="mt-0.5 truncate">
+            {data.business.phone || 'ចូល «ការកំណត់» ដើម្បីបំពេញ'}
+          </div>
         </div>
       </aside>
 
@@ -559,16 +390,11 @@ export default function App() {
             businessName={data.business.name}
             businessType={data.business.businessType}
             activeDocType={activeDocType}
-            cloudPhone={cloudDisplayPhone}
-            syncStatus={syncStatus}
             onChangeDocType={setActiveDocType}
             onOpenDoc={(doc) => setPreviewDocId(doc.id)}
             onCreateNew={(type) => setEditor({ open: true, mode: 'create', docType: type })}
             onOpenSettings={() => handleSelectTab('settings')}
             onOpenReports={() => handleSelectTab('reports')}
-            onOpenPhoneAuth={() =>
-              cloudDisplayPhone ? handleSelectTab('settings') : setAuthModalOpen(true)
-            }
           />
         ) : activeTab === 'products' ? (
           <ProductsTab
@@ -613,12 +439,6 @@ export default function App() {
         ) : (
           <SettingsTab
             data={data}
-            cloudPhone={cloudDisplayPhone}
-            syncStatus={syncStatus}
-            lastSyncedAt={lastSyncedAt}
-            onOpenPhoneAuth={() => setAuthModalOpen(true)}
-            onManualSync={() => void handleManualSync()}
-            onSignOutCloud={() => void handleSignOutCloud()}
             onUpdateBusiness={handleUpdateBusiness}
             onUpdateTemplate={handleUpdateTemplate}
             onRestoreData={(restored) => {
@@ -714,17 +534,6 @@ export default function App() {
           onSave={handleSaveDoc}
           onSaveScannedProduct={handleSaveProduct}
           onToast={showToast}
-        />
-      )}
-
-      {/* Phone SMS OTP Cloud Auth Modal */}
-      {authModalOpen && (
-        <PhoneAuthModal
-          onClose={() => setAuthModalOpen(false)}
-          onAuthenticated={async (user, phone) => {
-            setCloudUser(user)
-            await hydrateCloudAccount(user, phone)
-          }}
         />
       )}
 

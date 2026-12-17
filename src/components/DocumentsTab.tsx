@@ -4,13 +4,11 @@ import {
   CheckCircle2,
   ClipboardList,
   Clock,
-  Cloud,
   FileText,
   Package,
   Phone,
   Plus,
   Search,
-  ShieldCheck,
 } from 'lucide-react'
 import type { DocType, InvoiceDoc } from '../types/invoice'
 import { calculateDocTotals, formatInvoiceDate, formatMoney } from '../utils/format'
@@ -20,14 +18,11 @@ interface DocumentsTabProps {
   businessName: string
   businessType: string
   activeDocType: DocType
-  cloudPhone?: string | null
-  syncStatus?: 'idle' | 'syncing' | 'synced' | 'error'
   onChangeDocType: (type: DocType) => void
   onOpenDoc: (doc: InvoiceDoc) => void
   onCreateNew: (type: DocType) => void
   onOpenSettings: () => void
   onOpenReports: () => void
-  onOpenPhoneAuth: () => void
 }
 
 export const DocumentsTab: React.FC<DocumentsTabProps> = ({
@@ -35,14 +30,11 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
   businessName,
   businessType,
   activeDocType,
-  cloudPhone,
-  syncStatus,
   onChangeDocType,
   onOpenDoc,
   onCreateNew,
   onOpenSettings,
   onOpenReports,
-  onOpenPhoneAuth,
 }) => {
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'unpaid' | 'paid'>('all')
@@ -109,31 +101,9 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
               className="h-12 w-12 shrink-0 rounded-2xl object-cover shadow-md ring-2 ring-white/30"
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
-                  Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
-                </span>
-                <button
-                  type="button"
-                  onClick={onOpenPhoneAuth}
-                  className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10.5px] font-bold text-white ring-1 ring-white/25 transition hover:bg-white/25"
-                >
-                  {cloudPhone ? (
-                    <>
-                      <Cloud className="h-3 w-3 text-emerald-300" />
-                      <span>
-                        {cloudPhone}
-                        {syncStatus === 'syncing' ? ' • Sync...' : ' • Cloud'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="h-3 w-3 text-amber-200" />
-                      <span>ភ្ជាប់លេខទូរស័ព្ទ (SMS Backup)</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <span className="inline-block rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                Invoice KH • ប្រព័ន្ធចេញវិក្កយបត្រ
+              </span>
               <h1 className="mt-1 truncate text-[18px] font-bold sm:text-[21px]">
                 {businessName || 'សូមកំណត់ឈ្មោះអាជីវកម្មរបស់អ្នក'}
               </h1>
