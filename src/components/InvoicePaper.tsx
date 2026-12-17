@@ -56,33 +56,22 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
   const totalColCount = 5 + (showImg ? 1 : 0) + (showCode ? 1 : 0)
   const classicLeftBlankSpan = 2 + (showImg ? 1 : 0) + (showCode ? 1 : 0)
 
-  // Shared Status Pill
-  const renderStatusPill = (inverted = false) => {
+  // Shared Payment Status Badge/Stamp (positioned neatly below Grand Total on the bottom-right)
+  const renderPaymentStatusStamp = (align: 'right' | 'center' = 'right') => {
     if (isQuotation || !template.showPaidStamp) return null
     const isPaid = doc.status === 'paid'
-    if (inverted) {
-      return (
-        <span
-          className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
+    return (
+      <div className={`mt-3 flex ${align === 'center' ? 'justify-center' : 'justify-end'}`}>
+        <div
+          className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-[10.5px] font-extrabold tracking-wide shadow-2xs sm:text-[11.5px] ${
             isPaid
-              ? 'bg-emerald-400/25 text-emerald-100 ring-1 ring-emerald-300/60'
-              : 'bg-white/20 text-white ring-1 ring-white/40'
+              ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+              : 'border-amber-500 bg-amber-50 text-amber-800'
           }`}
         >
-          {isPaid ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
-        </span>
-      )
-    }
-    return (
-      <span
-        className={`inline-block rounded-full px-2 py-0.5 text-[8.5px] font-bold tracking-wider uppercase ${
-          isPaid
-            ? 'bg-emerald-100 text-emerald-800 ring-1 ring-emerald-300'
-            : 'bg-amber-100 text-amber-800 ring-1 ring-amber-300'
-        }`}
-      >
-        {isPaid ? 'PAID • បានទូទាត់' : 'UNPAID • មិនទាន់ទូទាត់'}
-      </span>
+          <span>{isPaid ? '✓ បានទូទាត់ • PAID' : 'មិនទាន់ទូទាត់ • UNPAID'}</span>
+        </div>
+      </div>
     )
   }
 
@@ -306,6 +295,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             <span>សរុបរួម / TOTAL</span>
             <span className="tabular-nums">{formatMoney(totals.grandTotal, doc.currency)}</span>
           </div>
+          {renderPaymentStatusStamp('center')}
         </div>
 
         {template.showQrCode && business.qrDataUrl && (
@@ -394,7 +384,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               <div className="font-sku mt-2 inline-block rounded-lg bg-white/15 px-2 py-0.5 text-[11px] font-bold ring-1 ring-white/25">
                 #{doc.number}
               </div>
-              <div className="mt-1">{renderStatusPill(true)}</div>
             </div>
           </div>
         </div>
@@ -505,45 +494,48 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
 
           <div className="avoid-break mt-4 grid grid-cols-12 items-start gap-3">
             <div className="col-span-6">{renderQrAndNotes()}</div>
-            <div className="col-span-6 overflow-hidden rounded-lg border border-slate-300">
-              <div className="space-y-1.5 bg-white px-3 py-2.5 text-[10px]">
-                <div className="flex justify-between text-slate-600">
-                  <span>សរុបរង / Subtotal</span>
-                  <span className="font-semibold text-slate-900 tabular-nums">
-                    {formatMoney(totals.subtotal, doc.currency)}
-                  </span>
-                </div>
-                {totals.discountAmount > 0 && (
-                  <div className="flex justify-between text-rose-600">
-                    <span>បញ្ចុះតម្លៃ / Discount</span>
-                    <span className="font-semibold tabular-nums">
-                      -{formatMoney(totals.discountAmount, doc.currency)}
-                    </span>
-                  </div>
-                )}
-                {totals.deliveryFee > 0 && (
+            <div className="col-span-6">
+              <div className="overflow-hidden rounded-lg border border-slate-300">
+                <div className="space-y-1.5 bg-white px-3 py-2.5 text-[10px]">
                   <div className="flex justify-between text-slate-600">
-                    <span>ថ្លៃដឹកជញ្ជូន / Delivery</span>
+                    <span>សរុបរង / Subtotal</span>
                     <span className="font-semibold text-slate-900 tabular-nums">
-                      {formatMoney(totals.deliveryFee, doc.currency)}
+                      {formatMoney(totals.subtotal, doc.currency)}
                     </span>
                   </div>
-                )}
-              </div>
-              <div
-                className="border-t-2 px-3 py-2.5"
-                style={{ borderColor: theme.primary, backgroundColor: theme.softBg }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[10.5px] font-bold text-slate-800">សរុបរួម / TOTAL</span>
-                  <span
-                    className="text-[14px] font-extrabold tabular-nums"
-                    style={{ color: theme.primary }}
-                  >
-                    {formatMoney(totals.grandTotal, doc.currency)}
-                  </span>
+                  {totals.discountAmount > 0 && (
+                    <div className="flex justify-between text-rose-600">
+                      <span>បញ្ចុះតម្លៃ / Discount</span>
+                      <span className="font-semibold tabular-nums">
+                        -{formatMoney(totals.discountAmount, doc.currency)}
+                      </span>
+                    </div>
+                  )}
+                  {totals.deliveryFee > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>ថ្លៃដឹកជញ្ជូន / Delivery</span>
+                      <span className="font-semibold text-slate-900 tabular-nums">
+                        {formatMoney(totals.deliveryFee, doc.currency)}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div
+                  className="border-t-2 px-3 py-2.5"
+                  style={{ borderColor: theme.primary, backgroundColor: theme.softBg }}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10.5px] font-bold text-slate-800">សរុបរួម / TOTAL</span>
+                    <span
+                      className="text-[14px] font-extrabold tabular-nums"
+                      style={{ color: theme.primary }}
+                    >
+                      {formatMoney(totals.grandTotal, doc.currency)}
+                    </span>
+                  </div>
                 </div>
               </div>
+              {renderPaymentStatusStamp('right')}
             </div>
           </div>
 
@@ -596,7 +588,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               <div className="mt-0.5 text-[10px] text-slate-500">
                 {formatInvoiceDate(doc.date)}
               </div>
-              <div className="mt-1">{renderStatusPill()}</div>
             </div>
           </div>
 
@@ -713,6 +704,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   {formatMoney(totals.grandTotal, doc.currency)}
                 </span>
               </div>
+              {renderPaymentStatusStamp('right')}
             </div>
           </div>
 
@@ -789,7 +781,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
               <div>
                 លេខ | No: <strong className="font-sku text-slate-900">{doc.number}</strong>
               </div>
-              <div className="mt-0.5">{renderStatusPill()}</div>
             </div>
           </div>
 
@@ -1003,7 +994,10 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             </tbody>
           </table>
 
-          <div className="avoid-break mt-3">{renderQrAndNotes()}</div>
+          <div className="avoid-break mt-3 flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">{renderQrAndNotes()}</div>
+            <div className="shrink-0">{renderPaymentStatusStamp('right')}</div>
+          </div>
           {renderFooter()}
         </div>
       </div>
@@ -1073,7 +1067,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                   {formatMoney(totals.grandTotal, doc.currency)}
                 </div>
               </div>
-              <div className="text-right">{renderStatusPill(true)}</div>
             </div>
           </div>
 
@@ -1205,6 +1198,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                     {formatMoney(totals.grandTotal, doc.currency)}
                   </span>
                 </div>
+                {renderPaymentStatusStamp('right')}
               </div>
             </div>
           </div>
@@ -1312,8 +1306,6 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
             <div className="text-[9.5px] text-slate-500 sm:text-[10px]">
               ថ្ងៃទី: <span className="font-medium text-slate-700">{formatInvoiceDate(doc.date)}</span>
             </div>
-
-            <div className="mt-1">{renderStatusPill()}</div>
           </div>
         </div>
 
@@ -1463,6 +1455,7 @@ export const InvoicePaper: React.FC<InvoicePaperProps> = ({
                 </div>
               </div>
             </div>
+            {renderPaymentStatusStamp('right')}
           </div>
         </div>
 
